@@ -1,0 +1,253 @@
+"use client";
+
+import { useState, useRef, useEffect } from "react";
+import Link from "next/link";
+import ReactionBar, { ReactionCount } from "./ReactionBar";
+import ProfileCard from "./ProfileCard";
+import PhantomTimer, { getPhantomDecayClass } from "./PhantomTimer";
+import EncryptedText from "./EncryptedText";
+import SignalFlare from "./SignalFlare";
+import AcknowledgeButton from "./AcknowledgeButton";
+
+export type AuraColor = "primary" | "secondary" | "tertiary" | "error" | "brand";
+
+const AURA_COLORS: Record<AuraColor, { gradient: string; hex: string }> = {
+  primary: {
+    gradient: "radial-gradient(circle, rgba(188,255,0,0.8) 0%, rgba(188,255,0,0) 70%)",
+    hex: "text-primary-fixed-dim",
+  },
+  secondary: {
+    gradient: "radial-gradient(circle, rgba(207,92,255,0.8) 0%, rgba(207,92,255,0) 70%)",
+    hex: "text-secondary-container",
+  },
+  tertiary: {
+    gradient: "radial-gradient(circle, rgba(0,219,233,0.8) 0%, rgba(0,219,233,0) 70%)",
+    hex: "text-tertiary-fixed-dim",
+  },
+  error: {
+    gradient: "radial-gradient(circle, rgba(255,180,171,0.8) 0%, rgba(255,180,171,0) 70%)",
+    hex: "text-error",
+  },
+  brand: {
+    gradient: "radial-gradient(circle, rgba(0,240,255,0.8) 0%, rgba(0,240,255,0) 70%)",
+    hex: "text-brand-cyan",
+  },
+};
+
+export interface Story {
+  id: string;
+  index: string;
+  authorId: string; // @codename or @anon_xxxx
+  authorAvatar?: string | null;
+  authorAuraDominant?: string;
+  timestamp: string;
+  auraColor: AuraColor;
+  type: "text" | "audio";
+  content?: string;
+  duration?: string;
+  reactions: ReactionCount[];
+  isMine?: boolean;
+  isPhantom?: boolean;
+  phantomExpiresAt?: string | null;
+  isEncrypted?: boolean;
+  decryptThreshold?: number;
+  signalFlare?: "none" | "warm" | "hot" | "supernova";
+  isAdminPost?: boolean;
+}
+
+export default function StoryCard({ story }: { story: Story }) {
+  const colorConfig = AURA_COLORS[story.auraColor] || AURA_COLORS.primary;
+  const codename = story.authorId.startsWith("@") ? story.authorId.slice(1) : story.authorId;
+
+  const [reactionCount, setReactionCount] = useState(() => 
+    story.reactions.reduce((acc, r) => acc + r.count, 0)
+  );
+
+  useEffect(() => {
+    setReactionCount(story.reactions.reduce((acc, r) => acc + r.count, 0));
+  }, [story.reactions]);
+
+  // Audio playback state
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [audioDuration, setAudioDuration] = useState(0);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const handleTimeUpdate = () => setCurrentTime(audio.currentTime);
+    const handleLoadedMetadata = () => {
+      if (isFinite(audio.duration)) {
+        setAudioDuration(audio.duration);
+      }
+    };
+    const handleEnded = () => {
+      setIsPlaying(false);
+      setCurrentTime(0);
+    };
+
+    audio.addEventListener("timeupdate", handleTimeUpdate);
+    audio.addEventListener("loadedmetadata", handleLoadedMetadata);
+    audio.addEventListener("ended", handleEnded);
+
+    return () => {
+      audio.removeEventListener("timeupdate", handleTimeUpdate);
+      audio.removeEventListener("loadedmetadata", handleLoadedMetadata);
+      audio.removeEventListener("ended", handleEnded);
+    };
+  }, []);
+
+  const togglePlayback = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (isPlaying) {
+      audio.pause();
+      setIsPlaying(false);
+    } else {
+      audio.play();
+      setIsPlaying(true);
+    }
+  };
+
+  const formatPlaybackTime = (seconds: number): string => {
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  };
+
+  return (
+    <SignalFlare flareLevel={story.signalFlare || "none"}>
+      <article className={`glass-card group relative p-md transition-colors duration-300 hover:bg-surface-container-low ${story.isPhantom && story.phantomExpiresAt ? getPhantomDecayClass(story.phantomExpiresAt) : ""} ${story.isAdminPost ? "border-l-4 border-[#00f0ff] shadow-[0_0_30px_rgba(0,240,255,0.3)]" : ""}`}>
+        {/* Index Badge */}
+        <div className="absolute -left-2 top-4 origin-left -rotate-90 transform font-label-data text-label-data text-on-surface-variant/30">
+          {story.index}
+        </div>
+
+      <div className="flex items-start gap-md">
+        {/* Profile Card */}
+        <div className="shrink-0">
+          <ProfileCard
+            codename={codename}
+            avatarUrl={story.authorAvatar || null}
+            auraDominant={story.authorAuraDominant || "primary"}
+            size="sm"
+            linkToProfile={true}
+          />
+        </div>
+
+        <div className="flex-1 overflow-hidden">
+          {/* Header */}
+          <div className="mb-xs flex items-center justify-between">
+            <span className={`font-label-mono text-label-mono flex items-center gap-xs ${colorConfig.hex}`}>
+              <Link href={`/profile/${codename}`} className="hover:underline">
+                {story.authorId}
+              </Link>
+              {story.isAdminPost && (
+                <span className="ml-2 px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-gradient-to-r from-brand-cyan to-brand-purple text-[#131313] tracking-wider">ADMIN</span>
+              )}
+              {story.isMine && (
+                <span className="rounded bg-surface-container-highest px-1 py-0.5 text-[10px] uppercase text-on-surface-variant">
+                  (You)
+                </span>
+              )}
+            </span>
+            <div className="flex items-center gap-sm">
+              {story.isPhantom && story.phantomExpiresAt && (
+                <PhantomTimer expiresAt={story.phantomExpiresAt} onExpired={() => {}} />
+              )}
+              <span className="font-label-data text-label-data text-on-surface-variant">
+                {story.timestamp}
+              </span>
+            </div>
+          </div>
+
+          {/* Content */}
+          {story.type === "text" && story.content && (
+            story.isEncrypted ? (
+              <EncryptedText
+                text={story.content}
+                reactionCount={reactionCount}
+                threshold={story.decryptThreshold || 10}
+              />
+            ) : (
+              <p className="mb-md font-body-md text-on-surface">
+                {story.content}
+              </p>
+            )
+          )}
+
+          {story.type === "audio" && (
+            <div className="relative mb-md flex items-center gap-md overflow-hidden border border-outline-variant/20 bg-surface-container-lowest p-sm">
+              {/* Decorative Glitch Background */}
+              <div
+                className="pointer-events-none absolute inset-0 opacity-20"
+                style={{
+                  backgroundImage:
+                    "url(\"data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPjxyZWN0IHdpZHRoPSI0IiBoZWlnaHQ9IjQiIGZpbGw9Im5vbmUiLz48cmVjdCB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBmaWxsPSIjMzMzIi8+PC9zdmc+\")",
+                }}
+              />
+
+              {/* Hidden audio element */}
+              {story.content && (
+                <audio ref={audioRef} src={story.content} preload="metadata" />
+              )}
+
+              <button
+                onClick={togglePlayback}
+                className={`z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-none border-2 bg-transparent transition-colors ${colorConfig.hex} border-current hover:bg-current hover:text-black`}
+              >
+                <span
+                  className="material-symbols-outlined"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  {isPlaying ? "pause" : "play_arrow"}
+                </span>
+              </button>
+
+              <div className="z-10 flex h-8 flex-1 items-end gap-[2px]">
+                {/* Visualizer bars */}
+                {[0.1, 0.3, 0.2, 0.5, 0.1, 0.4, 0.2, 0.6, 0.1, 0.3, 0.2, 0.5, 0.1, 0.4, 0.2].map(
+                  (delay, i) => (
+                    <div
+                      key={i}
+                      className="waveform-bar"
+                      style={{
+                        animationDelay: `${delay}s`,
+                        height: `${Math.max(20, (delay * 100) % 100)}%`,
+                        animationPlayState: isPlaying ? "running" : "paused",
+                      }}
+                    />
+                  )
+                )}
+              </div>
+
+              <div className={`z-10 flex flex-col items-end font-label-data text-label-data ${colorConfig.hex}`}>
+                {isPlaying || currentTime > 0 ? (
+                  <span>{formatPlaybackTime(currentTime)}</span>
+                ) : null}
+                <span>{story.duration || (audioDuration > 0 ? formatPlaybackTime(audioDuration) : "")}</span>
+              </div>
+            </div>
+          )}
+
+          {story.isAdminPost ? (
+            <AcknowledgeButton 
+              storyId={story.id} 
+              initialCount={story.reactions.filter(r => r.type === 'acknowledged').reduce((a, r) => a + r.count, 0)} 
+              initialAcknowledged={story.reactions.some(r => r.type === 'acknowledged' && r.userReacted)} 
+            />
+          ) : (
+            <ReactionBar 
+              initialReactions={story.reactions} 
+              storyId={story.id} 
+              onReactionChange={setReactionCount}
+            />
+          )}
+        </div>
+      </div>
+      </article>
+    </SignalFlare>
+  );
+}

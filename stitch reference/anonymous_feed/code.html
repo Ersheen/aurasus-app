@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AURASUS Anonymous Feed</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&amp;family=Space+Grotesk:wght@300..700&amp;family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "inverse-on-surface": "#313030",
+                        "on-primary-container": "#4f6e00",
+                        "on-secondary-fixed": "#320047",
+                        "on-surface": "#e5e2e1",
+                        "on-tertiary-fixed": "#002022",
+                        "error": "#ffb4ab",
+                        "secondary-fixed-dim": "#ecb2ff",
+                        "primary": "#ffffff",
+                        "on-secondary-container": "#480063",
+                        "inverse-surface": "#e5e2e1",
+                        "on-primary-fixed-variant": "#374e00",
+                        "outline": "#8c9479",
+                        "on-surface-variant": "#c2caad",
+                        "primary-fixed-dim": "#9fd800",
+                        "primary-fixed": "#b6f700",
+                        "primary-container": "#b6f700",
+                        "on-error-container": "#ffdad6",
+                        "surface-container-highest": "#353534",
+                        "surface-container-lowest": "#0e0e0e",
+                        "on-primary": "#253600",
+                        "tertiary-fixed": "#7df4ff",
+                        "surface-container-high": "#2a2a2a",
+                        "surface-bright": "#3a3939",
+                        "surface-container": "#201f1f",
+                        "secondary-container": "#cf5cff",
+                        "surface-dim": "#131313",
+                        "surface": "#131313",
+                        "on-background": "#e5e2e1",
+                        "on-secondary-fixed-variant": "#74009f",
+                        "on-secondary": "#520071",
+                        "tertiary-fixed-dim": "#00dbe9",
+                        "secondary-fixed": "#f8d8ff",
+                        "secondary": "#ecb2ff",
+                        "inverse-primary": "#4a6700",
+                        "surface-tint": "#9fd800",
+                        "on-error": "#690005",
+                        "error-container": "#93000a",
+                        "tertiary-container": "#7df4ff",
+                        "on-tertiary-fixed-variant": "#004f54",
+                        "on-primary-fixed": "#141f00",
+                        "on-tertiary-container": "#006f77",
+                        "background": "#131313",
+                        "outline-variant": "#424933",
+                        "surface-container-low": "#1c1b1b",
+                        "tertiary": "#ffffff",
+                        "on-tertiary": "#00363a",
+                        "surface-variant": "#353534"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xs": "4px",
+                        "gutter": "16px",
+                        "xl": "40px",
+                        "md": "16px",
+                        "container-max": "1200px",
+                        "unit": "4px",
+                        "lg": "24px",
+                        "sm": "8px"
+                    },
+                    "fontFamily": {
+                        "label-data": ["Space Mono"],
+                        "label-mono": ["Space Mono"],
+                        "headline-xl": ["Space Grotesk"],
+                        "headline-lg-mobile": ["Space Grotesk"],
+                        "body-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-lg": ["Space Grotesk"]
+                    },
+                    "fontSize": {
+                        "label-data": ["10px", { "lineHeight": "12px", "fontWeight": "400" }],
+                        "label-mono": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "500" }],
+                        "headline-xl": ["48px", { "lineHeight": "52px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["28px", { "lineHeight": "32px", "fontWeight": "600" }],
+                        "body-md": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "36px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body {
+            background-color: #0A0A0A;
+            color: #e5e2e1;
+            /* Subtile scanline texture */
+            background-image: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(255, 255, 255, 0.02) 2px,
+                rgba(255, 255, 255, 0.02) 4px
+            );
+        }
+        
+        .aura-glyph {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(188,255,0,0.8) 0%, rgba(188,255,0,0) 70%);
+            filter: blur(4px);
+            animation: pulse-aura 3s infinite alternate;
+        }
+
+        @keyframes pulse-aura {
+            0% { transform: scale(0.9); opacity: 0.7; }
+            100% { transform: scale(1.1); opacity: 1; }
+        }
+
+        .glass-card {
+            background-color: rgba(26, 26, 26, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+        }
+
+        .neon-glow {
+            box-shadow: 0 0 15px rgba(188, 255, 0, 0.4);
+        }
+        
+        .btn-primary {
+            background-color: #BCFF00;
+            color: #000;
+            border-radius: 0;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translate(2px, -2px);
+            box-shadow: -2px 2px 0px rgba(0,0,0,1), 0 0 15px rgba(188, 255, 0, 0.4);
+        }
+
+        .waveform-bar {
+            width: 4px;
+            background: linear-gradient(to top, #00dbe9, #cf5cff);
+            animation: bounce 1s infinite alternate;
+        }
+        
+        @keyframes bounce {
+            0% { height: 20%; }
+            100% { height: 100%; }
+        }
+        
+        .scanline {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: rgba(188, 255, 0, 0.2);
+            animation: scan 4s linear infinite;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        @keyframes scan {
+            0% { top: 0; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* Hide scrollbar for clean look */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0A0A0A; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #262626; 
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #BCFF00; 
+        }
+    </style>
+</head>
+<body class="font-body-md text-on-surface flex flex-col min-h-screen">
+<!-- TopAppBar (Web) -->
+<header class="hidden md:flex bg-surface/80 backdrop-blur-md border-b border-outline-variant shadow-[0_0_15px_rgba(182,247,0,0.15)] fixed top-0 w-full z-50 items-center justify-between px-md h-16 max-w-container-max mx-auto">
+<div class="font-headline-lg text-headline-lg tracking-tighter text-primary italic uppercase flex items-center gap-sm">
+            AURASUS
+            <span class="font-label-data text-label-data text-primary-fixed-dim not-italic opacity-50">v1.0.42-STABLE</span>
+</div>
+<div class="flex items-center gap-lg">
+<nav class="flex items-center gap-md">
+<a class="font-label-mono text-label-mono text-primary font-bold hover:text-primary transition-colors duration-200 active:scale-95 transition-transform" href="#">FEED</a>
+<a class="font-label-mono text-label-mono text-on-surface-variant hover:text-primary transition-colors duration-200 active:scale-95 transition-transform" href="#">EXPLORE</a>
+<a class="font-label-mono text-label-mono text-on-surface-variant hover:text-primary transition-colors duration-200 active:scale-95 transition-transform" href="#">LEADERBOARD</a>
+<a class="font-label-mono text-label-mono text-on-surface-variant hover:text-primary transition-colors duration-200 active:scale-95 transition-transform" href="#">AURASCORE</a>
+</nav>
+<div class="h-6 w-px bg-outline-variant"></div>
+<button class="text-primary hover:text-primary-fixed transition-colors">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</header>
+<div class="flex-1 flex pt-20 md:pt-24 pb-24 md:pb-8 px-md max-w-container-max mx-auto w-full gap-lg relative">
+<div class="scanline hidden md:block"></div>
+<!-- SideNavBar (Web) -->
+<aside class="hidden lg:flex bg-surface-container-lowest h-[calc(100vh-6rem)] w-64 fixed left-0 top-16 border-r border-outline-variant flex-col py-lg z-40">
+<div class="px-md mb-lg">
+<div class="flex items-center gap-md mb-xs">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center relative overflow-hidden">
+<div class="absolute inset-0 bg-gradient-to-br from-primary-fixed to-secondary opacity-20 filter blur-sm"></div>
+<span class="material-symbols-outlined text-primary-fixed text-lg z-10" data-weight="fill" style="font-variation-settings: 'FILL' 1;">fingerprint</span>
+</div>
+<div>
+<div class="font-headline-lg text-headline-lg text-primary text-sm uppercase">ANONYMOUS</div>
+<div class="font-label-data text-label-data text-on-surface-variant">Mode: Active</div>
+</div>
+</div>
+</div>
+<nav class="flex-1 flex flex-col">
+<a class="flex items-center gap-md px-md py-sm font-label-mono text-label-mono uppercase text-primary border-r-2 border-primary bg-primary/5 hover:bg-surface-container-highest transition-all hover:translate-x-1 duration-200" href="#">
+<span class="material-symbols-outlined">rss_feed</span>
+                    Feed
+                </a>
+<a class="flex items-center gap-md px-md py-sm font-label-mono text-label-mono uppercase text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-all hover:translate-x-1 duration-200" href="#">
+<span class="material-symbols-outlined">explore</span>
+                    Explore
+                </a>
+<a class="flex items-center gap-md px-md py-sm font-label-mono text-label-mono uppercase text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-all hover:translate-x-1 duration-200" href="#">
+<span class="material-symbols-outlined">leaderboard</span>
+                    Leaderboard
+                </a>
+<a class="flex items-center gap-md px-md py-sm font-label-mono text-label-mono uppercase text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-all hover:translate-x-1 duration-200" href="#">
+<span class="material-symbols-outlined">analytics</span>
+                    AuraScore
+                </a>
+</nav>
+<div class="px-md mt-auto">
+<button class="w-full btn-primary font-label-mono text-label-mono py-2 uppercase font-bold flex items-center justify-center gap-2 mb-md">
+<span class="material-symbols-outlined text-sm">add</span>
+                    Create
+                </button>
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2 font-label-data text-label-data text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+                         Encrypted Connection
+                    </div>
+<div class="flex items-center gap-2 font-label-data text-label-data text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px]">security</span>
+                         Status: Stealth
+                    </div>
+</div>
+</div>
+</aside>
+<!-- Main Feed Area -->
+<main class="flex-1 lg:ml-64 flex flex-col gap-md max-w-2xl mx-auto w-full z-10">
+<!-- Feed Composer (Terminal Style) -->
+<div class="glass-card p-md relative overflow-hidden">
+<div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary-fixed to-transparent opacity-50"></div>
+<div class="flex items-start gap-md">
+<div class="aura-glyph shrink-0" style="background: radial-gradient(circle, rgba(207,92,255,0.8) 0%, rgba(207,92,255,0) 70%);"></div>
+<div class="flex-1">
+<textarea class="w-full bg-transparent border-0 border-b-2 border-surface-container-highest focus:border-primary-fixed focus:ring-0 text-primary font-label-mono text-label-mono resize-none h-16 placeholder:text-on-surface-variant/50" placeholder="&gt; Input raw thought..._"></textarea>
+<div class="flex justify-between items-center mt-sm">
+<div class="flex gap-sm">
+<button class="text-on-surface-variant hover:text-tertiary-fixed transition-colors"><span class="material-symbols-outlined">mic</span></button>
+<button class="text-on-surface-variant hover:text-tertiary-fixed transition-colors"><span class="material-symbols-outlined">graphic_eq</span></button>
+</div>
+<button class="text-primary font-label-mono text-label-mono uppercase hover:text-primary-fixed transition-colors flex items-center gap-1">
+                                TRANSMIT <span class="material-symbols-outlined text-sm">send</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Feed Items List -->
+<div class="flex flex-col divide-y divide-[#262626]">
+<!-- Story Card 1 (Text & Reaction) -->
+<article class="glass-card p-md relative group hover:bg-surface-container-low transition-colors duration-300">
+<div class="absolute -left-2 top-4 font-label-data text-label-data text-on-surface-variant/30 transform -rotate-90 origin-left">001</div>
+<div class="flex items-start gap-md">
+<div class="aura-glyph shrink-0"></div>
+<div class="flex-1">
+<div class="flex justify-between items-center mb-xs">
+<span class="font-label-mono text-label-mono text-primary-fixed-dim">@anon_hex_9a2f</span>
+<span class="font-label-data text-label-data text-on-surface-variant">2m ago</span>
+</div>
+<p class="font-body-md text-on-surface mb-md">
+                                 Just realized the corporate firewall has a backdoor older than I am. Sometimes the best security is just obscurity. Anyone else seeing this traffic pattern on port 8080? 
+                             </p>
+<!-- Reaction Bar -->
+<div class="flex flex-wrap gap-2">
+<button class="flex items-center gap-1 px-2 py-1 bg-surface-container border border-outline-variant/30 hover:border-primary-fixed/50 hover:bg-primary/5 transition-colors font-label-data text-label-data text-on-surface">
+<span class="text-secondary-container">Based</span>
+<span class="text-on-surface-variant">42</span>
+</button>
+<button class="flex items-center gap-1 px-2 py-1 bg-surface-container border border-outline-variant/30 hover:border-error/50 hover:bg-error/5 transition-colors font-label-data text-label-data text-on-surface">
+<span class="text-error">Emotional Damage</span>
+<span class="text-on-surface-variant">7</span>
+</button>
+<button class="flex items-center gap-1 px-2 py-1 bg-surface-container border border-outline-variant/30 hover:border-outline-variant transition-colors font-label-data text-label-data text-on-surface">
+<span class="material-symbols-outlined text-[14px]">add_reaction</span>
+</button>
+</div>
+</div>
+</div>
+</article>
+<!-- Story Card 2 (Audio Player) -->
+<article class="glass-card p-md relative group hover:bg-surface-container-low transition-colors duration-300">
+<div class="absolute -left-2 top-4 font-label-data text-label-data text-on-surface-variant/30 transform -rotate-90 origin-left">002</div>
+<div class="flex items-start gap-md">
+<div class="aura-glyph shrink-0" style="background: radial-gradient(circle, rgba(0,219,233,0.8) 0%, rgba(0,219,233,0) 70%);"></div>
+<div class="flex-1">
+<div class="flex justify-between items-center mb-xs">
+<span class="font-label-mono text-label-mono text-tertiary-fixed-dim">@echo_void</span>
+<span class="font-label-data text-label-data text-on-surface-variant">15m ago</span>
+</div>
+<div class="bg-surface-container-lowest p-sm border border-outline-variant/20 mb-md flex items-center gap-md relative overflow-hidden">
+<!-- Decorative Glitch Lines -->
+<div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSJub25lIi8+CjxyZWN0IHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9IiMzMzMiLz4KPC9zdmc+')] opacity-20 pointer-events-none"></div>
+<button class="w-10 h-10 flex items-center justify-center bg-transparent border-2 border-tertiary-fixed-dim text-tertiary-fixed-dim hover:bg-tertiary-fixed-dim hover:text-black transition-colors rounded-none z-10">
+<span class="material-symbols-outlined" data-weight="fill" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+<div class="flex-1 flex items-end h-8 gap-[2px] z-10">
+<!-- Simulated Visualizer -->
+<div class="waveform-bar" style="animation-delay: 0.1s;"></div>
+<div class="waveform-bar" style="animation-delay: 0.3s; height: 60%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.2s; height: 40%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.5s; height: 80%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.1s; height: 30%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.4s; height: 90%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.2s; height: 50%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.6s; height: 70%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.1s;"></div>
+<div class="waveform-bar" style="animation-delay: 0.3s; height: 60%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.2s; height: 40%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.5s; height: 80%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.1s; height: 30%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.4s; height: 90%;"></div>
+<div class="waveform-bar" style="animation-delay: 0.2s; height: 50%;"></div>
+</div>
+<div class="font-label-data text-label-data text-tertiary-fixed-dim z-10">01:42</div>
+</div>
+<!-- Reaction Bar -->
+<div class="flex flex-wrap gap-2">
+<button class="flex items-center gap-1 px-2 py-1 bg-surface-container border border-outline-variant/30 hover:border-tertiary-fixed/50 hover:bg-tertiary-fixed/5 transition-colors font-label-data text-label-data text-on-surface">
+<span class="text-tertiary-fixed">Vibes</span>
+<span class="text-on-surface-variant">128</span>
+</button>
+<button class="flex items-center gap-1 px-2 py-1 bg-surface-container border border-outline-variant/30 hover:border-outline-variant transition-colors font-label-data text-label-data text-on-surface">
+<span class="text-on-surface-variant">L</span>
+<span class="text-on-surface-variant">2</span>
+</button>
+</div>
+</div>
+</div>
+</article>
+</div>
+</main>
+<!-- Right Side Panel (Trending) -->
+<aside class="hidden xl:block w-72 sticky top-24 h-fit space-y-md z-10">
+<div class="glass-card p-md">
+<h3 class="font-label-mono text-label-mono text-on-surface uppercase border-b border-outline-variant/50 pb-sm mb-sm flex justify-between items-center">
+                    Trending Auras
+                    <span class="material-symbols-outlined text-primary-fixed text-sm animate-pulse">local_fire_department</span>
+</h3>
+<ul class="space-y-sm">
+<li class="flex items-center gap-sm p-sm hover:bg-surface-container-highest transition-colors group cursor-pointer border-l-2 border-transparent hover:border-secondary-container">
+<div class="w-6 h-6 rounded-full bg-secondary-container/20 border border-secondary-container flex items-center justify-center font-label-data text-label-data text-secondary-container shrink-0">1</div>
+<div class="flex-1 truncate font-label-mono text-label-mono text-on-surface group-hover:text-secondary-container transition-colors">
+                            #ZeroDayDrop
+                        </div>
+<div class="font-label-data text-label-data text-on-surface-variant shrink-0">10.2k</div>
+</li>
+<li class="flex items-center gap-sm p-sm hover:bg-surface-container-highest transition-colors group cursor-pointer border-l-2 border-transparent hover:border-tertiary-fixed">
+<div class="w-6 h-6 rounded-full bg-tertiary-fixed/20 border border-tertiary-fixed flex items-center justify-center font-label-data text-label-data text-tertiary-fixed shrink-0">2</div>
+<div class="flex-1 truncate font-label-mono text-label-mono text-on-surface group-hover:text-tertiary-fixed transition-colors">
+                            #EncryptedLoFi
+                        </div>
+<div class="font-label-data text-label-data text-on-surface-variant shrink-0">8.4k</div>
+</li>
+<li class="flex items-center gap-sm p-sm hover:bg-surface-container-highest transition-colors group cursor-pointer border-l-2 border-transparent hover:border-primary-fixed">
+<div class="w-6 h-6 rounded-full bg-primary-fixed/20 border border-primary-fixed flex items-center justify-center font-label-data text-label-data text-primary-fixed shrink-0">3</div>
+<div class="flex-1 truncate font-label-mono text-label-mono text-on-surface group-hover:text-primary-fixed transition-colors">
+                            #ServerFarmVibes
+                        </div>
+<div class="font-label-data text-label-data text-on-surface-variant shrink-0">5.1k</div>
+</li>
+</ul>
+</div>
+<div class="p-sm text-center font-label-data text-label-data text-on-surface-variant/50">
+                System Active // Node 042 // SecLevel: Max
+            </div>
+</aside>
+</div>
+<!-- BottomNavBar (Mobile) -->
+<nav class="md:hidden bg-surface/90 backdrop-blur-xl hidden z-50 rounded-t-xl fixed bottom-0 left-0 w-full flex justify-around items-center px-4 pb-safe h-20 shadow-[0_-5px_20px_rgba(0,0,0,0.5)]">
+<a class="flex flex-col items-center justify-center text-primary bg-primary/10 rounded-xl px-4 py-1 font-label-data text-label-data active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined mb-1">rss_feed</span>
+            Feed
+        </a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary font-label-data text-label-data active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined mb-1">explore</span>
+            Explore
+        </a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary font-label-data text-label-data active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined mb-1">leaderboard</span>
+            Leaderboard
+        </a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary font-label-data text-label-data active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined mb-1">analytics</span>
+            Score
+        </a>
+</nav>
+<!-- Footer -->
+<footer class="bg-surface-dim w-full py-xs flex justify-center items-center gap-md w-full px-md cursor-default mt-auto z-40 relative">
+<span class="font-label-data text-label-data opacity-50 text-on-surface-variant">AURASUS v1.0.42-STABLE</span>
+<a class="font-label-data text-label-data opacity-50 text-on-surface-variant hover:opacity-100 transition-opacity" href="#">Encrypted</a>
+<a class="font-label-data text-label-data opacity-50 text-on-surface-variant hover:opacity-100 transition-opacity" href="#">Anonymous Mode Active</a>
+<a class="font-label-data text-label-data opacity-50 text-on-surface-variant hover:opacity-100 transition-opacity" href="#">Privacy Protocol</a>
+</footer>
+<script>
+        // Simple script to handle bottom nav visibility based on screen size (mimicking tailwind classes but enforcing display)
+        function checkMobileNav() {
+            const bottomNav = document.querySelector('nav.md\\:hidden');
+            if (window.innerWidth < 768) {
+                bottomNav.style.display = 'flex';
+            } else {
+                bottomNav.style.display = 'none';
+            }
+        }
+        
+        window.addEventListener('resize', checkMobileNav);
+        checkMobileNav(); // Initial check
+    </script>
+</body></html>

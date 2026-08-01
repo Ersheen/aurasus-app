@@ -1,0 +1,220 @@
+import { createClient } from "@/src/lib/supabase/server";
+import { notFound } from "next/navigation";
+import FollowButton from "@/src/components/FollowButton";
+import AuraSpectrum from "@/src/components/AuraSpectrum";
+import StoryCard, { Story, AuraColor } from "@/src/components/StoryCard";
+
+function formatTimeAgo(dateString: string) {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+  if (diffInSeconds < 60) return `${diffInSeconds}s ago`;
+  const diffInMinutes = Math.floor(diffInSeconds / 60);
+  if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
+  const diffInHours = Math.floor(diffInMinutes / 60);
+  if (diffInHours < 24) return `${diffInHours}h ago`;
+  const diffInDays = Math.floor(diffInHours / 24);
+  return `${diffInDays}d ago`;
+}
+
+export default async function ProfilePage({ params }: { params: Promise<{ codename: string }> }) {
+  const resolvedParams = await params;
+  const codename = resolvedParams.codename;
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const sessionId = user?.id;
+
+  // Fetch profile
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("codename", codename)
+    .single();
+
+  if (!profile) {
+    return notFound();
+  }
+
+  // Fetch stats and stories concurrently
+  const [
+    { count: followerCount },
+    { count: followingCount },
+    { count: storiesCount },
+    { data: followData },
+    { data: dbStories }
+  ] = await Promise.all([
+    supabase.from("follows").select("*", { count: "exact", head: true }).eq("following_id", profile.user_id),
+    supabase.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", profile.user_id),
+    supabase.from("stories").select("*", { count: "exact", head: true }).eq("profile_id", profile.id),
+    user ? supabase.from("follows").select("id").eq("follower_id", user.id).eq("following_id", profile.user_id).single() : Promise.resolve({ data: null }),
+    supabase
+      .from("stories")
+      .select(`
+        id,
+        author_id,
+        aura_color,
+        type,
+        content,
+        duration,
+        created_at,
+        session_id,
+        is_phantom,
+        phantom_expires_at,
+        is_encrypted,
+        decrypt_threshold,
+        signal_flare,
+        profile_id,
+        profiles:profile_id ( codename, avatar_url, aura_dominant ),
+        reactions (
+          reaction_type,
+          session_id
+        )
+      `)
+      .eq("profile_id", profile.id)
+      .order("created_at", { ascending: false })
+  ]);
+
+  const isFollowing = !!followData;
+  const isOwnProfile = user?.id === profile.user_id;
+
+  // Format stories for StoryCard
+  const ALL_REACTION_TYPES = ["based", "emotional_damage", "vibes", "l", "w", "sus"];
+
+  const stories: Story[] = (dbStories || [])
+    .filter((row: any) => {
+      if (row.is_phantom && row.phantom_expires_at) {
+        return new Date(row.phantom_expires_at) > new Date();
+      }
+      return true;
+    })
+    .map((row: any, i: number) => {
+      const reactionCounts: Record<string, { count: number; userReacted: boolean }> = {};
+      ALL_REACTION_TYPES.forEach((type) => {
+        reactionCounts[type] = { count: 0, userReacted: false };
+      });
+
+      if (row.reactions) {
+        row.reactions.forEach((r: any) => {
+          if (reactionCounts[r.reaction_type]) {
+            reactionCounts[r.reaction_type].count += 1;
+            if (r.session_id === sessionId) {
+              reactionCounts[r.reaction_type].userReacted = true;
+            }
+          }
+        });
+      }
+
+      const formattedReactions = Object.entries(reactionCounts)
+        .map(([type, data]) => ({
+          type: type as any,
+          count: data.count,
+          userReacted: data.userReacted,
+        }))
+        .filter(
+          (r) =>
+            r.count > 0 || r.userReacted || ["based", "vibes", "sus"].includes(r.type)
+        );
+
+      return {
+        id: row.id,
+        index: String(i + 1).padStart(3, "0"),
+        authorId: row.profiles?.codename ? `@${row.profiles.codename}` : row.author_id,
+        authorAvatar: row.profiles?.avatar_url,
+        authorAuraDominant: row.profiles?.aura_dominant || "primary",
+        timestamp: formatTimeAgo(row.created_at),
+        auraColor: row.aura_color as AuraColor,
+        type: row.type as "text" | "audio",
+        content: row.content,
+        duration: row.duration,
+        reactions: formattedReactions,
+        isMine: row.session_id === sessionId,
+        isPhantom: row.is_phantom,
+        phantomExpiresAt: row.phantom_expires_at,
+        isEncrypted: row.is_encrypted,
+        decryptThreshold: row.decrypt_threshold,
+        signalFlare: row.signal_flare || "none",
+      };
+    });
+
+  return (
+    <div className="min-h-screen bg-[#131313] text-[#e5e2e1] p-8">
+      <div className="max-w-4xl mx-auto flex flex-col gap-8">
+        
+        {/* Profile Header */}
+        <div className="glass-card p-8 rounded-3xl relative overflow-hidden flex flex-col items-center text-center border border-brand-cyan/20">
+          <div className="absolute inset-0 bg-gradient-to-b from-brand-cyan/5 to-transparent pointer-events-none" />
+          
+          <div className={`mb-6 p-2 rounded-full aura-ring aura-ring-${profile.aura_dominant || "primary"}`}>
+            {profile.avatar_url ? (
+              <img src={profile.avatar_url} alt={profile.codename} className="w-32 h-32 rounded-full object-cover border-4 border-[#131313]" />
+            ) : (
+              <div className="w-32 h-32 rounded-full bg-gradient-to-br from-brand-cyan to-brand-purple flex items-center justify-center text-4xl font-headline-xl text-[#131313] font-bold">
+                {profile.codename.substring(0, 2).toUpperCase()}
+              </div>
+            )}
+          </div>
+          
+          <h1 className="font-headline-xl text-4xl font-bold mb-2 neon-text-glow">@{profile.codename}</h1>
+          
+          {profile.bio && (
+            <p className="font-body-md text-on-surface-variant max-w-lg mb-6">{profile.bio}</p>
+          )}
+
+          <div className="flex gap-8 mb-8 font-label-mono">
+            <div className="flex flex-col items-center">
+              <span className="text-2xl font-bold text-brand-cyan">{storiesCount || 0}</span>
+              <span className="text-xs uppercase text-on-surface-variant">Stories</span>
+            </div>
+            <div className="flex flex-col items-center">
+              <span className="text-2xl font-bold text-brand-purple">{followerCount || 0}</span>
+              <span className="text-xs uppercase text-on-surface-variant">Followers</span>
+            </div>
+            <div className="flex flex-col items-center">
+              <span className="text-2xl font-bold text-[#bcff00]">{followingCount || 0}</span>
+              <span className="text-xs uppercase text-on-surface-variant">Following</span>
+            </div>
+          </div>
+
+          {!isOwnProfile && user && (
+            <FollowButton 
+              targetUserId={profile.user_id} 
+              initialIsFollowing={isFollowing} 
+              followerCount={followerCount || 0} 
+            />
+          )}
+        </div>
+
+
+        {/* User's Posts */}
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-headline-lg text-xl text-brand-cyan uppercase">
+              {isOwnProfile ? "Your Stories" : `@${profile.codename}'s Stories`}
+            </h2>
+            <span className="font-label-data text-label-data text-on-surface-variant">
+              {stories.length} {stories.length === 1 ? "post" : "posts"}
+            </span>
+          </div>
+          
+          {stories.length === 0 ? (
+            <div className="glass-card p-8 rounded-2xl border border-surface-container-highest text-center">
+              <span className="material-symbols-outlined text-4xl text-on-surface-variant/40 mb-2 block">edit_note</span>
+              <p className="font-body-md text-on-surface-variant">
+                {isOwnProfile ? "You haven't posted anything yet. Go to the feed and share your first story!" : "No stories yet."}
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-md">
+              {stories.map((story) => (
+                <StoryCard key={story.id} story={story} />
+              ))}
+            </div>
+          )}
+        </div>
+
+      </div>
+    </div>
+  );
+}

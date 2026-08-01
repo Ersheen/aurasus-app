@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>AURASUS - Leaderboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&amp;family=Space+Grotesk:wght@300..700&amp;family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "inverse-on-surface": "#313030",
+                      "on-primary-container": "#4f6e00",
+                      "on-secondary-fixed": "#320047",
+                      "on-surface": "#e5e2e1",
+                      "on-tertiary-fixed": "#002022",
+                      "error": "#ffb4ab",
+                      "secondary-fixed-dim": "#ecb2ff",
+                      "primary": "#ffffff",
+                      "on-secondary-container": "#480063",
+                      "inverse-surface": "#e5e2e1",
+                      "on-primary-fixed-variant": "#374e00",
+                      "outline": "#8c9479",
+                      "on-surface-variant": "#c2caad",
+                      "primary-fixed-dim": "#9fd800",
+                      "primary-fixed": "#b6f700",
+                      "primary-container": "#b6f700",
+                      "on-error-container": "#ffdad6",
+                      "surface-container-highest": "#353534",
+                      "surface-container-lowest": "#0e0e0e",
+                      "on-primary": "#253600",
+                      "tertiary-fixed": "#7df4ff",
+                      "surface-container-high": "#2a2a2a",
+                      "surface-bright": "#3a3939",
+                      "surface-container": "#201f1f",
+                      "secondary-container": "#cf5cff",
+                      "surface-dim": "#131313",
+                      "surface": "#131313",
+                      "on-background": "#e5e2e1",
+                      "on-secondary-fixed-variant": "#74009f",
+                      "on-secondary": "#520071",
+                      "tertiary-fixed-dim": "#00dbe9",
+                      "secondary-fixed": "#f8d8ff",
+                      "secondary": "#ecb2ff",
+                      "inverse-primary": "#4a6700",
+                      "surface-tint": "#9fd800",
+                      "on-error": "#690005",
+                      "error-container": "#93000a",
+                      "tertiary-container": "#7df4ff",
+                      "on-tertiary-fixed-variant": "#004f54",
+                      "on-primary-fixed": "#141f00",
+                      "on-tertiary-container": "#006f77",
+                      "background": "#131313",
+                      "outline-variant": "#424933",
+                      "surface-container-low": "#1c1b1b",
+                      "tertiary": "#ffffff",
+                      "on-tertiary": "#00363a",
+                      "surface-variant": "#353534"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "xs": "4px",
+                      "gutter": "16px",
+                      "xl": "40px",
+                      "md": "16px",
+                      "container-max": "1200px",
+                      "unit": "4px",
+                      "lg": "24px",
+                      "sm": "8px"
+              },
+              "fontFamily": {
+                      "label-data": [
+                              "Space Mono"
+                      ],
+                      "label-mono": [
+                              "Space Mono"
+                      ],
+                      "headline-xl": [
+                              "Space Grotesk"
+                      ],
+                      "headline-lg-mobile": [
+                              "Space Grotesk"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ],
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "headline-lg": [
+                              "Space Grotesk"
+                      ]
+              },
+              "fontSize": {
+                      "label-data": [
+                              "10px",
+                              {
+                                      "lineHeight": "12px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-mono": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "headline-xl": [
+                              "48px",
+                              {
+                                      "lineHeight": "52px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-lg-mobile": [
+                              "28px",
+                              {
+                                      "lineHeight": "32px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-md": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "36px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        .neon-glow {
+            box-shadow: 0 0 15px rgba(182, 247, 0, 0.4);
+        }
+        .neon-text-glow {
+            text-shadow: 0 0 10px rgba(182, 247, 0, 0.8);
+        }
+        .glitch-hover:hover {
+            transform: translate(2px, -2px);
+        }
+        .scanline {
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.1) 50%, rgba(0,0,0,0.1));
+            background-size: 100% 4px;
+        }
+        .glass-card {
+            background: rgba(26, 26, 26, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+        }
+      </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col md:flex-row relative overflow-x-hidden scanline">
+<!-- SideNavBar (Desktop) -->
+<nav class="hidden md:flex flex-col h-screen w-64 fixed left-0 top-0 bg-surface-container-lowest border-r border-outline-variant py-lg z-40">
+<div class="px-md mb-xl">
+<h1 class="font-headline-lg text-headline-lg text-primary uppercase tracking-tighter italic">AURASUS</h1>
+</div>
+<div class="px-md mb-lg flex items-center gap-sm">
+<div class="w-10 h-10 rounded-full bg-gradient-to-tr from-primary-fixed to-secondary-container blur-sm relative">
+<div class="absolute inset-0 bg-black/50 rounded-full m-[1px]"></div>
+</div>
+<div>
+<p class="font-label-mono text-label-mono text-primary uppercase">ANONYMOUS</p>
+<p class="font-label-data text-label-data text-on-surface-variant">Mode: Active</p>
+</div>
+</div>
+<button class="mx-md mb-xl bg-primary-fixed text-black font-label-mono text-label-mono uppercase py-sm px-md rounded-none hover:neon-glow glitch-hover transition-all duration-200">
+            Create
+        </button>
+<ul class="flex-1 flex flex-col gap-xs">
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-all duration-200 hover:translate-x-1 font-label-mono text-label-mono uppercase" href="#">
+<span class="material-symbols-outlined" data-icon="rss_feed">rss_feed</span>
+                    Feed
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-all duration-200 hover:translate-x-1 font-label-mono text-label-mono uppercase" href="#">
+<span class="material-symbols-outlined" data-icon="explore">explore</span>
+                    Explore
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm text-primary border-r-2 border-primary bg-primary/5 hover:bg-surface-container-highest transition-all duration-200 hover:translate-x-1 font-label-mono text-label-mono uppercase" href="#">
+<span class="material-symbols-outlined" data-icon="leaderboard" style="font-variation-settings: 'FILL' 1;">leaderboard</span>
+                    Leaderboard
+                </a>
+</li>
+<li>
+<a class="flex items-center gap-md px-md py-sm text-on-surface-variant hover:text-primary hover:bg-surface-container-highest transition-all duration-200 hover:translate-x-1 font-label-mono text-label-mono uppercase" href="#">
+<span class="material-symbols-outlined" data-icon="analytics">analytics</span>
+                    AuraScore
+                </a>
+</li>
+</ul>
+<div class="px-md mt-auto pt-md border-t border-outline-variant/30">
+<ul class="flex flex-col gap-xs">
+<li>
+<div class="flex items-center gap-sm text-on-surface-variant font-label-data text-label-data">
+<span class="material-symbols-outlined text-[14px]" data-icon="lock">lock</span>
+                        Encrypted Connection
+                    </div>
+</li>
+<li>
+<div class="flex items-center gap-sm text-on-surface-variant font-label-data text-label-data">
+<span class="material-symbols-outlined text-[14px]" data-icon="security">security</span>
+                        Status: Stealth
+                    </div>
+</li>
+</ul>
+</div>
+</nav>
+<!-- TopAppBar (Mobile) -->
+<header class="md:hidden fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-md border-b border-outline-variant shadow-[0_0_15px_rgba(182,247,0,0.15)] flex items-center justify-between px-md h-16 w-full max-w-container-max mx-auto">
+<div class="flex-1"></div>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile tracking-tighter text-primary italic uppercase text-center flex-1">AURASUS</h1>
+<div class="flex-1 flex justify-end">
+<button class="text-primary hover:text-primary transition-colors duration-200 active:scale-95 transition-transform">
+<span class="material-symbols-outlined" data-icon="account_circle">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="flex-1 md:ml-64 pt-20 md:pt-lg pb-24 md:pb-lg px-md md:px-lg max-w-container-max mx-auto w-full flex flex-col gap-lg">
+<!-- Header Section -->
+<div class="flex flex-col gap-sm">
+<h2 class="font-headline-xl text-headline-xl md:text-headline-xl text-headline-lg-mobile uppercase tracking-tighter text-primary">Global Rankings</h2>
+<p class="font-label-mono text-label-mono text-primary-fixed uppercase tracking-widest neon-text-glow">Cycle: #492A | Phase: Beta</p>
+</div>
+<!-- Bento Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-md">
+<!-- Top Contributor (Hero) -->
+<div class="md:col-span-8 glass-card rounded-none p-md flex flex-col justify-between relative overflow-hidden group">
+<div class="absolute -right-20 -top-20 w-64 h-64 bg-primary-fixed/10 rounded-full blur-3xl group-hover:bg-primary-fixed/20 transition-all duration-500"></div>
+<div class="flex justify-between items-start mb-xl relative z-10">
+<div>
+<span class="font-label-data text-label-data text-on-surface-variant uppercase bg-surface-container-highest px-sm py-xs rounded-sm">Rank 001</span>
+<h3 class="font-headline-lg text-headline-lg text-primary mt-sm uppercase tracking-tight">NULL_VOID</h3>
+</div>
+<div class="w-16 h-16 rounded-full bg-gradient-to-br from-tertiary-fixed to-secondary-container blur-md animate-pulse"></div>
+</div>
+<div class="relative z-10">
+<div class="flex justify-between font-label-mono text-label-mono text-primary mb-sm">
+<span>Aura Resonance</span>
+<span>99.8%</span>
+</div>
+<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-primary-fixed neon-glow w-[99.8%]"></div>
+</div>
+<div class="mt-md flex gap-sm">
+<span class="px-sm py-xs border border-primary-fixed/30 text-primary-fixed font-label-data text-label-data uppercase">Architect</span>
+<span class="px-sm py-xs border border-tertiary-fixed/30 text-tertiary-fixed font-label-data text-label-data uppercase">Vanguard</span>
+</div>
+</div>
+</div>
+<!-- Daily Mission -->
+<div class="md:col-span-4 glass-card rounded-none p-md flex flex-col relative border-t-2 border-t-secondary-container">
+<div class="flex justify-between items-center mb-md">
+<h4 class="font-label-mono text-label-mono text-primary uppercase">Active Mission</h4>
+<span class="material-symbols-outlined text-secondary-container text-[20px]" data-icon="local_fire_department">local_fire_department</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface mb-auto">"Record a 15s Raw Rant on digital surveillance."</p>
+<div class="mt-md">
+<div class="flex justify-between font-label-data text-label-data text-on-surface-variant mb-xs">
+<span>Time Remaining</span>
+<span>04:12:59</span>
+</div>
+<button class="w-full bg-transparent border-2 border-tertiary-fixed text-tertiary-fixed font-label-mono text-label-mono uppercase py-sm hover:bg-tertiary-fixed hover:text-black transition-colors duration-200">
+                        Initiate
+                    </button>
+</div>
+</div>
+<!-- Leaderboard List -->
+<div class="md:col-span-6 glass-card rounded-none p-md">
+<h4 class="font-label-mono text-label-mono text-primary-fixed uppercase mb-md flex items-center gap-sm">
+<span class="material-symbols-outlined text-[18px]" data-icon="sort">sort</span>
+                    Top Contributors
+                </h4>
+<ul class="flex flex-col gap-sm">
+<!-- Item 2 -->
+<li class="flex items-center gap-md py-sm border-b border-surface-container-high pb-sm">
+<span class="font-label-mono text-label-mono text-on-surface-variant w-8">002</span>
+<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-error to-secondary-container blur-[2px]"></div>
+<div class="flex-1">
+<p class="font-label-mono text-label-mono text-on-surface uppercase">CYPHER_PUNK</p>
+<p class="font-label-data text-label-data text-on-surface-variant">Score: 84,201</p>
+</div>
+<div class="w-24 h-1 bg-surface-container-high">
+<div class="h-full bg-secondary-container w-[85%] neon-glow" style="box-shadow: 0 0 10px rgba(207,92,255,0.4);"></div>
+</div>
+</li>
+<!-- Item 3 -->
+<li class="flex items-center gap-md py-sm border-b border-surface-container-high pb-sm">
+<span class="font-label-mono text-label-mono text-on-surface-variant w-8">003</span>
+<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-tertiary-fixed to-primary blur-[2px]"></div>
+<div class="flex-1">
+<p class="font-label-mono text-label-mono text-on-surface uppercase">NEON_DRIFTER</p>
+<p class="font-label-data text-label-data text-on-surface-variant">Score: 79,440</p>
+</div>
+<div class="w-24 h-1 bg-surface-container-high">
+<div class="h-full bg-tertiary-fixed w-[79%] neon-glow" style="box-shadow: 0 0 10px rgba(125,244,255,0.4);"></div>
+</div>
+</li>
+<!-- Item 4 -->
+<li class="flex items-center gap-md py-sm">
+<span class="font-label-mono text-label-mono text-on-surface-variant w-8">004</span>
+<div class="w-8 h-8 rounded-full bg-gradient-to-tr from-surface-variant to-outline blur-[2px]"></div>
+<div class="flex-1">
+<p class="font-label-mono text-label-mono text-on-surface uppercase">GHOST_IN_SHELL</p>
+<p class="font-label-data text-label-data text-on-surface-variant">Score: 71,002</p>
+</div>
+<div class="w-24 h-1 bg-surface-container-high">
+<div class="h-full bg-on-surface-variant w-[71%]"></div>
+</div>
+</li>
+</ul>
+</div>
+<!-- Trending Stories -->
+<div class="md:col-span-6 glass-card rounded-none p-md">
+<h4 class="font-label-mono text-label-mono text-secondary-container uppercase mb-md flex items-center gap-sm">
+<span class="material-symbols-outlined text-[18px]" data-icon="trending_up">trending_up</span>
+                    Trending Signals
+                </h4>
+<div class="flex flex-col gap-md">
+<!-- Story 1 -->
+<div class="group cursor-pointer">
+<div class="flex justify-between items-start mb-xs">
+<p class="font-body-sm text-body-sm text-on-surface group-hover:text-primary transition-colors line-clamp-2 pr-md">"The illusion of privacy in Web3 ecosystems..."</p>
+<div class="flex gap-1 h-4 items-end">
+<div class="w-1 bg-tertiary-fixed h-full animate-[pulse_1s_ease-in-out_infinite]"></div>
+<div class="w-1 bg-tertiary-fixed h-[60%] animate-[pulse_1.2s_ease-in-out_infinite_0.2s]"></div>
+<div class="w-1 bg-tertiary-fixed h-[80%] animate-[pulse_0.8s_ease-in-out_infinite_0.4s]"></div>
+</div>
+</div>
+<div class="flex gap-md font-label-data text-label-data text-on-surface-variant">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[12px]" data-icon="visibility">visibility</span> 12.4k</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[12px]" data-icon="forum">forum</span> 842</span>
+</div>
+</div>
+<div class="h-[1px] w-full bg-surface-container-high"></div>
+<!-- Story 2 -->
+<div class="group cursor-pointer">
+<div class="flex justify-between items-start mb-xs">
+<p class="font-body-sm text-body-sm text-on-surface group-hover:text-primary transition-colors line-clamp-2 pr-md">"Raw audio leak: Corporate data extraction protocol."</p>
+<div class="flex gap-1 h-4 items-end">
+<div class="w-1 bg-error h-[40%] animate-[pulse_1s_ease-in-out_infinite]"></div>
+<div class="w-1 bg-error h-[90%] animate-[pulse_1.2s_ease-in-out_infinite_0.2s]"></div>
+<div class="w-1 bg-error h-[50%] animate-[pulse_0.8s_ease-in-out_infinite_0.4s]"></div>
+</div>
+</div>
+<div class="flex gap-md font-label-data text-label-data text-on-surface-variant">
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[12px]" data-icon="visibility">visibility</span> 9.8k</span>
+<span class="flex items-center gap-1"><span class="material-symbols-outlined text-[12px]" data-icon="forum">forum</span> 611</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BottomNavBar (Mobile) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-safe h-20 bg-surface/90 backdrop-blur-xl border-t border-outline-variant shadow-[0_-5px_20px_rgba(0,0,0,0.5)] rounded-t-xl">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="rss_feed">rss_feed</span>
+<span class="font-label-data text-label-data">Feed</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="explore">explore</span>
+<span class="font-label-data text-label-data">Explore</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary bg-primary/10 rounded-xl px-4 py-1 active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="leaderboard" style="font-variation-settings: 'FILL' 1;">leaderboard</span>
+<span class="font-label-data text-label-data font-bold">Leaderboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary active:scale-90 duration-150" href="#">
+<span class="material-symbols-outlined mb-1" data-icon="analytics">analytics</span>
+<span class="font-label-data text-label-data">Score</span>
+</a>
+</nav>
+</body></html>
