@@ -53,6 +53,7 @@ export interface Story {
   decryptThreshold?: number;
   signalFlare?: "none" | "warm" | "hot" | "supernova";
   isAdminPost?: boolean;
+  imageUrl?: string | null;
 }
 
 export default function StoryCard({ story }: { story: Story }) {
@@ -172,9 +173,17 @@ export default function StoryCard({ story }: { story: Story }) {
                 threshold={story.decryptThreshold || 10}
               />
             ) : (
-              <p className="mb-md font-body-md text-on-surface">
-                {story.content}
-              </p>
+              <div className="mb-md">
+                <p className="font-body-md text-on-surface">
+                  {story.content}
+                </p>
+                {story.imageUrl && (
+                  <div className="mt-4 rounded-lg overflow-hidden border border-brand-cyan/20 relative w-full h-auto max-h-[500px]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={story.imageUrl} alt="Post attachment" className="w-full h-auto object-contain max-h-[500px] bg-black/40" />
+                  </div>
+                )}
+              </div>
             )
           )}
 

@@ -577,12 +577,7 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
         {/* Composer Actions */}
         <div className="mt-auto flex items-center justify-between border-t border-outline-variant/30 pt-md">
           <div className="flex gap-sm">
-            <button
-              className="cursor-pointer p-xs text-on-surface-variant transition-colors hover:text-brand-cyan"
-              title="Attach Media"
-            >
-              <span className="material-symbols-outlined">attach_file</span>
-            </button>
+
             <button
               className="cursor-pointer p-xs text-on-surface-variant transition-colors hover:text-brand-purple"
               title="Add Geotag"

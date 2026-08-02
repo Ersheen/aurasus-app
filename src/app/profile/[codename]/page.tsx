@@ -79,6 +79,14 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
   const isFollowing = !!followData;
   const isOwnProfile = user?.id === profile.user_id;
 
+  // Fetch AuraScore
+  const { data: scoreData } = await supabase
+    .from("user_scores")
+    .select("aura_score")
+    .eq("session_id", profile.user_id)
+    .single();
+  const auraScore = scoreData?.aura_score || 0;
+
   // Format stories for StoryCard
   const ALL_REACTION_TYPES = ["based", "emotional_damage", "vibes", "l", "w", "sus"];
 
@@ -174,6 +182,10 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
             <div className="flex flex-col items-center">
               <span className="text-2xl font-bold text-[#bcff00]">{followingCount || 0}</span>
               <span className="text-xs uppercase text-on-surface-variant">Following</span>
+            </div>
+            <div className="flex flex-col items-center">
+              <span className="text-2xl font-bold text-[#ffb4ab] neon-text-glow">{auraScore}</span>
+              <span className="text-xs uppercase text-on-surface-variant">AuraScore</span>
             </div>
           </div>
 

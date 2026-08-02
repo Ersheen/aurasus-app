@@ -116,6 +116,12 @@ export default function AdminPage() {
             className="w-full p-4 bg-black/50 border border-white/10 rounded outline-none focus:border-brand-cyan/50 transition-colors resize-none"
             required
           />
+          <input 
+            type="file" 
+            name="image" 
+            accept="image/*" 
+            className="w-full text-sm text-white/70 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-label-mono file:bg-brand-cyan/20 file:text-brand-cyan hover:file:bg-brand-cyan/30"
+          />
           <button
             type="submit"
             className="px-6 py-2 bg-brand-cyan/20 hover:bg-brand-cyan/40 border border-brand-cyan/50 text-brand-cyan rounded font-label-mono transition-colors"

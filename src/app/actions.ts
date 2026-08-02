@@ -4,6 +4,8 @@ import { createClient } from "@/src/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { analyzeSentimentAndGetAura } from "@/src/lib/gemini";
 
+import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
+
 // ============================================
 // Profile Actions
 // ============================================
@@ -285,14 +287,26 @@ export async function createAdminPostAction(formData: FormData) {
   const content = formData.get("content") as string;
   if (!content?.trim()) throw new Error("Content is required");
 
-  // Get admin's profile
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, codename")
-    .eq("user_id", user.id)
-    .single();
+  const authorId = "@ADMIN";
 
-  const authorId = profile ? `@${profile.codename}` : "@ADMIN";
+  // If there's an image, we handle it
+  const imageFile = formData.get("image") as File;
+  let imageUrl = null;
+
+  if (imageFile && imageFile.size > 0) {
+    const adminSupabase = createSupabaseAdmin(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    const fileName = `${Date.now()}_${imageFile.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
+    const { error: uploadError } = await adminSupabase.storage
+      .from("admin-uploads")
+      .upload(fileName, imageFile, { upsert: false });
+    
+    if (uploadError) throw new Error("Image upload failed: " + uploadError.message);
+    const { data: urlData } = adminSupabase.storage.from("admin-uploads").getPublicUrl(fileName);
+    imageUrl = urlData.publicUrl;
+  }
 
   const { error } = await supabase.from("stories").insert({
     author_id: authorId,
@@ -300,9 +314,10 @@ export async function createAdminPostAction(formData: FormData) {
     type: "text",
     content,
     session_id: user.id,
-    profile_id: profile?.id || null,
+    profile_id: null,
     is_admin_post: true,
     signal_flare: "supernova",
+    image_url: imageUrl,
   });
 
   if (error) throw new Error(error.message);
@@ -310,7 +325,11 @@ export async function createAdminPostAction(formData: FormData) {
 }
 
 export async function deleteStoryAction(storyId: string) {
-  const supabase = await createClient();
+  // We MUST use the service role key to bypass RLS for admin deletions
+  const supabase = createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
 
   // Delete reactions first (foreign key constraint)
   await supabase.from("reactions").delete().eq("story_id", storyId);
@@ -364,6 +383,7 @@ export async function getAllStoriesForAdmin() {
       is_admin_post,
       is_phantom,
       is_encrypted,
+      image_url,
       profiles:profile_id ( codename )
     `)
     .order("created_at", { ascending: false });

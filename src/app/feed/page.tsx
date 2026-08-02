@@ -45,6 +45,7 @@ export default async function FeedPage() {
       decrypt_threshold,
       signal_flare,
       is_admin_post,
+      image_url,
       profile_id,
       profiles:profile_id ( codename, avatar_url, aura_dominant ),
       reactions (
@@ -111,6 +112,7 @@ export default async function FeedPage() {
       decryptThreshold: row.decrypt_threshold,
       signalFlare: row.signal_flare || "none",
       isAdminPost: row.is_admin_post || false,
+      imageUrl: row.image_url || null,
     };
   });
 
