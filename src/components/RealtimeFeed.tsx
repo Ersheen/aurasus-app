@@ -49,8 +49,8 @@ export default function RealtimeFeed({
               isMine: newRow.author_hash === currentSessionHash,
               isPhantom: newRow.is_phantom || false,
               phantomExpiresAt: newRow.phantom_expires_at || null,
-              isSealed: newRow.is_Sealed || false,
-              RevealThreshold: newRow.Reveal_threshold || 10,
+              isSealed: newRow.is_sealed || false,
+              RevealThreshold: newRow.reveal_threshold || 10,
               signalFlare: newRow.signal_flare || "none",
               isAdminPost: newRow.is_admin_post || false,
             };

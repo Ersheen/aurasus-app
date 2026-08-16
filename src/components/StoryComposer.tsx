@@ -170,8 +170,8 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
         formData.append("content", text);
         formData.append("is_phantom", isPhantom ? "true" : "false");
         formData.append("phantom_duration", phantomDuration);
-        formData.append("is_Sealed", isSealed ? "true" : "false");
-        formData.append("Reveal_threshold", String(RevealThreshold));
+        formData.append("is_sealed", isSealed ? "true" : "false");
+        formData.append("reveal_threshold", String(RevealThreshold));
         await createStoryAction(formData);
         setText("");
         setIsPhantom(false);

@@ -33,7 +33,7 @@ export default async function ExplorePage() {
     .select(`
       id, author_id, aura_color, type, content, duration, created_at, author_hash,
       author_avatar, author_aura_dominant,
-      is_phantom, phantom_expires_at, is_Sealed, Reveal_threshold, signal_flare,
+      is_phantom, phantom_expires_at, is_sealed, reveal_threshold, signal_flare,
       reactions ( reaction_type, reactor_hash )
     `)
     .order("created_at", { ascending: false });
@@ -88,8 +88,8 @@ export default async function ExplorePage() {
         isMine: row.author_hash === authorHash,
         isPhantom: row.is_phantom,
         phantomExpiresAt: row.phantom_expires_at,
-        isSealed: row.is_Sealed,
-        RevealThreshold: row.Reveal_threshold,
+        isSealed: row.is_sealed,
+        RevealThreshold: row.reveal_threshold,
         signalFlare: row.signal_flare || "none",
       };
     });

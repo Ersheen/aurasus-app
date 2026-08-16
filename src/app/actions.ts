@@ -179,8 +179,8 @@ export async function createStoryAction(formData: FormData) {
   const content = formData.get("content") as string;
   const isPhantom = formData.get("is_phantom") === "true";
   const phantomDuration = formData.get("phantom_duration") as string; // "1h", "6h", "24h"
-  const isSealed = formData.get("is_Sealed") === "true";
-  const RevealThreshold = parseInt(formData.get("Reveal_threshold") as string) || 10;
+  const isSealed = formData.get("is_sealed") === "true";
+  const RevealThreshold = parseInt(formData.get("reveal_threshold") as string) || 10;
 
   const auraColor = await analyzeSentimentAndGetAura(content);
 
@@ -203,8 +203,8 @@ export async function createStoryAction(formData: FormData) {
     author_aura_dominant: profile?.aura_dominant || 'primary',
     is_phantom: isPhantom,
     phantom_expires_at: phantomExpiresAt,
-    is_Sealed: isSealed,
-    Reveal_threshold: isSealed ? RevealThreshold : null,
+    is_sealed: isSealed,
+    reveal_threshold: isSealed ? RevealThreshold : null,
   });
 
   if (error) throw new Error(error.message);
@@ -482,7 +482,7 @@ export async function getAllStoriesForAdmin() {
       created_at,
       is_admin_post,
       is_phantom,
-      is_Sealed,
+      is_sealed,
       image_url,
       profiles:profile_id ( codename )
     `)
