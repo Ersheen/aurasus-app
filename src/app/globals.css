@@ -505,8 +505,8 @@ body {
   animation: supernova-pulse 2s ease-in-out infinite;
 }
 
-/* Encrypted Character */
-.encrypted-char {
+/* Sealed Character */
+.Sealed-char {
   display: inline-block;
   font-family: var(--font-label-mono);
   color: #00f0ff;
@@ -514,7 +514,7 @@ body {
   transition: all 0.3s ease;
 }
 
-.encrypted-char.revealed {
+.Sealed-char.revealed {
   animation: char-flip 0.4s ease forwards;
   color: var(--foreground);
   opacity: 1;

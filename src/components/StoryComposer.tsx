@@ -43,8 +43,8 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isPhantom, setIsPhantom] = useState(false);
   const [phantomDuration, setPhantomDuration] = useState("1");
-  const [isEncrypted, setIsEncrypted] = useState(false);
-  const [decryptThreshold, setDecryptThreshold] = useState(10);
+  const [isSealed, setIsSealed] = useState(false);
+  const [RevealThreshold, setRevealThreshold] = useState(10);
 
   // Processed audio state (after effects are applied)
   const [processedBlob, setProcessedBlob] = useState<Blob | null>(null);
@@ -170,14 +170,14 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
         formData.append("content", text);
         formData.append("is_phantom", isPhantom ? "true" : "false");
         formData.append("phantom_duration", phantomDuration);
-        formData.append("is_encrypted", isEncrypted ? "true" : "false");
-        formData.append("decrypt_threshold", String(decryptThreshold));
+        formData.append("is_Sealed", isSealed ? "true" : "false");
+        formData.append("Reveal_threshold", String(RevealThreshold));
         await createStoryAction(formData);
         setText("");
         setIsPhantom(false);
         setPhantomDuration("1");
-        setIsEncrypted(false);
-        setDecryptThreshold(10);
+        setIsSealed(false);
+        setRevealThreshold(10);
       } else {
         // Voice mode — upload processed (masked) audio
         const uploadBlob = processedBlob!;
@@ -282,7 +282,7 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 className="text-glow h-full min-h-[150px] w-full resize-none rounded-none border-0 border-b border-outline-variant bg-transparent p-md font-label-mono text-primary transition-all placeholder:text-on-surface-variant/50 focus:border-brand-cyan focus:ring-0"
-                placeholder="> Input encrypted thought..."
+                placeholder="> Input Sealed thought..."
               />
               <div className="absolute bottom-2 right-2 font-label-data text-label-data text-on-surface-variant">
                 {text.length}/500
@@ -317,28 +317,28 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
                 )}
               </div>
 
-              {/* Encrypted Drop */}
+              {/* Sealed Drop */}
               <div className="flex items-center justify-between">
                 <label className="flex items-center gap-sm cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={isEncrypted}
-                    onChange={(e) => setIsEncrypted(e.target.checked)}
+                    checked={isSealed}
+                    onChange={(e) => setIsSealed(e.target.checked)}
                     className="cursor-pointer appearance-none w-4 h-4 border border-outline-variant checked:bg-brand-cyan checked:border-brand-cyan transition-colors"
                   />
-                  <span className={`font-label-mono text-label-mono uppercase transition-colors ${isEncrypted ? 'text-brand-cyan' : 'text-on-surface-variant'}`}>
-                    Encrypted Drop
+                  <span className={`font-label-mono text-label-mono uppercase transition-colors ${isSealed ? 'text-brand-cyan' : 'text-on-surface-variant'}`}>
+                    Sealed Drop
                   </span>
                 </label>
-                {isEncrypted && (
+                {isSealed && (
                   <div className="flex items-center gap-2">
                     <span className="font-label-data text-label-data text-on-surface-variant">Threshold:</span>
                     <input
                       type="number"
                       min="5"
                       max="50"
-                      value={decryptThreshold}
-                      onChange={(e) => setDecryptThreshold(Number(e.target.value))}
+                      value={RevealThreshold}
+                      onChange={(e) => setRevealThreshold(Number(e.target.value))}
                       className="bg-transparent border border-outline-variant font-label-mono text-label-mono text-brand-cyan w-16 px-2 py-1 outline-none text-right"
                     />
                   </div>

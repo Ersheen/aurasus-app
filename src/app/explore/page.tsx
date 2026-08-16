@@ -2,6 +2,7 @@ import { createClient } from "@/src/lib/supabase/server";
 import { Story, AuraColor } from "@/src/components/StoryCard";
 import RealtimeFeed from "@/src/components/RealtimeFeed";
 import ComposerTrigger from "@/src/components/ComposerTrigger";
+import { getAuthorHash } from "@/src/lib/authUtils";
 
 export const revalidate = 60; // Refresh trending every 60s
 
@@ -25,87 +26,77 @@ export default async function ExplorePage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const sessionId = user?.id;
+  const authorHash = user ? getAuthorHash(user.id) : null;
 
-  // Fetch recent stories to find trending ones
   const { data: dbStories } = await supabase
     .from("stories")
     .select(`
-      id, author_id, aura_color, type, content, duration, created_at, session_id,
-      is_phantom, phantom_expires_at, is_encrypted, decrypt_threshold, signal_flare,
-      profile_id,
-      profiles:profile_id ( codename, avatar_url, aura_dominant ),
-      reactions ( reaction_type, session_id )
+      id, author_id, aura_color, type, content, duration, created_at, author_hash,
+      author_avatar, author_aura_dominant,
+      is_phantom, phantom_expires_at, is_Sealed, Reveal_threshold, signal_flare,
+      reactions ( reaction_type, reactor_hash )
     `)
-    .order("created_at", { ascending: false })
-    .limit(100);
+    .order("created_at", { ascending: false });
 
-  let stories: Story[] = (dbStories || [])
+  const stories: Story[] = (dbStories || [])
     .filter((row: any) => {
       if (row.is_phantom && row.phantom_expires_at) {
-        return new Date(row.phantom_expires_at) > new Date();
+        if (new Date(row.phantom_expires_at) < new Date()) return false;
       }
       return true;
     })
     .map((row: any, i: number) => {
-    let totalReactions = 0;
-    const reactionCounts: Record<string, { count: number; userReacted: boolean }> = {};
-    const ALL_REACTION_TYPES = ["based", "emotional_damage", "vibes", "l", "w", "sus"];
+      const reactionCounts: Record<string, { count: number; userReacted: boolean }> = {};
+      ["based", "emotional_damage", "vibes", "l", "w", "sus", "acknowledged"].forEach((type) => {
+        reactionCounts[type] = { count: 0, userReacted: false };
+      });
 
-    ALL_REACTION_TYPES.forEach((type) => {
-      reactionCounts[type] = { count: 0, userReacted: false };
+      let totalReactions = 0;
+      if (row.reactions) {
+        totalReactions = row.reactions.length;
+        row.reactions.forEach((r: any) => {
+          if (reactionCounts[r.reaction_type]) {
+            reactionCounts[r.reaction_type].count += 1;
+            if (r.reactor_hash === authorHash) {
+              reactionCounts[r.reaction_type].userReacted = true;
+            }
+          }
+        });
+      }
+
+      const formattedReactions = Object.entries(reactionCounts)
+        .map(([type, data]) => ({
+          type: type as any,
+          count: data.count,
+          userReacted: data.userReacted,
+        }))
+        .filter((r) => r.count > 0 || r.userReacted || ["based", "vibes", "sus"].includes(r.type));
+
+      return {
+        id: row.id,
+        index: String(i + 1).padStart(3, "0"),
+        authorId: row.author_id,
+        authorAvatar: row.author_avatar,
+        authorAuraDominant: row.author_aura_dominant || "primary",
+        timestamp: formatTimeAgo(row.created_at),
+        auraColor: row.aura_color as AuraColor,
+        type: row.type as "text" | "audio",
+        content: row.content,
+        duration: row.duration,
+        reactions: formattedReactions,
+        _totalReactions: totalReactions,
+        isMine: row.author_hash === authorHash,
+        isPhantom: row.is_phantom,
+        phantomExpiresAt: row.phantom_expires_at,
+        isSealed: row.is_Sealed,
+        RevealThreshold: row.Reveal_threshold,
+        signalFlare: row.signal_flare || "none",
+      };
     });
 
-    if (row.reactions) {
-      totalReactions = row.reactions.length;
-      row.reactions.forEach((r: any) => {
-        if (reactionCounts[r.reaction_type]) {
-          reactionCounts[r.reaction_type].count += 1;
-          if (r.session_id === sessionId) {
-            reactionCounts[r.reaction_type].userReacted = true;
-          }
-        }
-      });
-    }
-
-    let formattedReactions = Object.entries(reactionCounts)
-      .map(([type, data]) => ({
-        type: type as any,
-        count: data.count,
-        userReacted: data.userReacted,
-      }))
-      .filter(
-        (r) =>
-          r.count > 0 || r.userReacted || ["based", "vibes", "sus"].includes(r.type)
-      );
-
-    return {
-      id: row.id,
-      index: String(i + 1).padStart(3, "0"),
-      authorId: row.profiles?.codename ? `@${row.profiles.codename}` : row.author_id,
-      authorAvatar: row.profiles?.avatar_url,
-      authorAuraDominant: row.profiles?.aura_dominant || "primary",
-      timestamp: formatTimeAgo(row.created_at),
-      auraColor: row.aura_color as AuraColor,
-      type: row.type as "text" | "audio",
-      content: row.content,
-      duration: row.duration,
-      reactions: formattedReactions,
-      _totalReactions: totalReactions, // Temporary property for sorting
-      isMine: row.session_id === sessionId,
-      isPhantom: row.is_phantom,
-      phantomExpiresAt: row.phantom_expires_at,
-      isEncrypted: row.is_encrypted,
-      decryptThreshold: row.decrypt_threshold,
-      signalFlare: row.signal_flare || "none",
-    };
-  });
-
-  // Sort by total reactions (Trending)
   stories.sort((a: any, b: any) => b._totalReactions - a._totalReactions);
   
-  // Re-index after sorting and remove temporary property
-  stories = stories.map((s, i) => {
+  const finalStories = stories.map((s, i) => {
     const { _totalReactions, ...cleanStory } = s as any;
     return { ...cleanStory, index: String(i + 1).padStart(3, "0") };
   });
@@ -125,6 +116,22 @@ export default async function ExplorePage() {
 
         {/* Inline Composer */}
         <ComposerTrigger />
+
+        {/* Genre Filters */}
+        <div className="my-md flex items-center gap-sm overflow-x-auto pb-2 scrollbar-hide">
+          {["All", "Funny", "Wholesome", "Rant", "Secrets", "Confessions"].map((genre) => (
+            <button
+              key={genre}
+              className={`flex-shrink-0 rounded-full border px-4 py-1.5 font-label-mono text-sm uppercase transition-colors ${
+                genre === "All"
+                  ? "border-primary bg-primary/10 text-primary"
+                  : "border-outline-variant/30 text-on-surface-variant hover:border-primary/50 hover:text-primary"
+              }`}
+            >
+              {genre}
+            </button>
+          ))}
+        </div>
 
         {/* Trending Feed */}
         <RealtimeFeed initialStories={stories} currentSessionId={sessionId} />

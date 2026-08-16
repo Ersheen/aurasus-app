@@ -74,13 +74,27 @@ export default function TopBar() {
         <div className="flex items-center gap-lg">
           <div className="h-6 w-px bg-outline-variant" />
           {profile ? (
-            <Link href={`/profile/${profile.codename}`} className="flex h-8 w-8 items-center justify-center rounded-full overflow-hidden border border-outline-variant transition-colors hover:border-primary">
-              {profile.avatarUrl ? (
-                <img src={profile.avatarUrl} alt={profile.codename} className="h-full w-full object-cover" />
-              ) : (
-                <div className="h-full w-full bg-gradient-to-br from-primary to-secondary" />
-              )}
-            </Link>
+            <div className="flex items-center gap-md">
+              <button
+                onClick={async () => {
+                  const { createClient } = await import('@/src/lib/supabase/client');
+                  const supabase = createClient();
+                  await supabase.auth.signOut();
+                  window.location.href = '/';
+                }}
+                title="Disconnect"
+                className="cursor-pointer text-error/80 hover:text-error transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">logout</span>
+              </button>
+              <Link href={`/profile/${profile.codename}`} className="flex h-8 w-8 items-center justify-center rounded-full overflow-hidden border border-outline-variant transition-colors hover:border-primary">
+                {profile.avatarUrl ? (
+                  <img src={profile.avatarUrl} alt={profile.codename} className="h-full w-full object-cover" />
+                ) : (
+                  <div className="h-full w-full bg-gradient-to-br from-primary to-secondary" />
+                )}
+              </Link>
+            </div>
           ) : (
             <button className="cursor-pointer text-primary transition-colors hover:text-primary-fixed">
               <span className="material-symbols-outlined">account_circle</span>

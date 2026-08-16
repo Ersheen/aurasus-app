@@ -27,7 +27,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "AURASUS",
-  description: "Anonymous encrypted social feed — share your unfiltered truth",
+  description: "Anonymous Sealed social feed — share your unfiltered truth",
 };
 
 export default function RootLayout({

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import FollowButton from "@/src/components/FollowButton";
 import AuraSpectrum from "@/src/components/AuraSpectrum";
 import StoryCard, { Story, AuraColor } from "@/src/components/StoryCard";
+import { getAuthorHash } from "@/src/lib/authUtils";
 
 function formatTimeAgo(dateString: string) {
   const date = new Date(dateString);
@@ -37,6 +38,19 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
     return notFound();
   }
 
+  const authorHash = user ? getAuthorHash(user.id) : null;
+
+  // Fetch current user's profile to get their profile ID for follows check
+  let currentUserProfile = null;
+  if (user) {
+    const { data: myProfile } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("user_id", user.id)
+      .single();
+    currentUserProfile = myProfile;
+  }
+
   // Fetch stats and stories concurrently
   const [
     { count: followerCount },
@@ -45,10 +59,10 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
     { data: followData },
     { data: dbStories }
   ] = await Promise.all([
-    supabase.from("follows").select("*", { count: "exact", head: true }).eq("following_id", profile.user_id),
-    supabase.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", profile.user_id),
-    supabase.from("stories").select("*", { count: "exact", head: true }).eq("profile_id", profile.id),
-    user ? supabase.from("follows").select("id").eq("follower_id", user.id).eq("following_id", profile.user_id).single() : Promise.resolve({ data: null }),
+    supabase.from("follows").select("*", { count: "exact", head: true }).eq("following_id", profile.id),
+    supabase.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", profile.id),
+    supabase.from("stories").select("*", { count: "exact", head: true }).eq("author_id", `@${profile.codename}`),
+    currentUserProfile ? supabase.from("follows").select("id").eq("follower_id", currentUserProfile.id).eq("following_id", profile.id).single() : Promise.resolve({ data: null }),
     supabase
       .from("stories")
       .select(`
@@ -59,20 +73,20 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
         content,
         duration,
         created_at,
-        session_id,
+        author_hash,
+        author_avatar,
+        author_aura_dominant,
         is_phantom,
         phantom_expires_at,
-        is_encrypted,
-        decrypt_threshold,
+        is_sealed,
+        reveal_threshold,
         signal_flare,
-        profile_id,
-        profiles:profile_id ( codename, avatar_url, aura_dominant ),
         reactions (
           reaction_type,
-          session_id
+          reactor_hash
         )
       `)
-      .eq("profile_id", profile.id)
+      .eq("author_id", `@${profile.codename}`)
       .order("created_at", { ascending: false })
   ]);
 
@@ -83,12 +97,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
   const { data: scoreData } = await supabase
     .from("user_scores")
     .select("aura_score")
-    .eq("session_id", profile.user_id)
+    .eq("latest_alias", profile.codename)
     .single();
   const auraScore = scoreData?.aura_score || 0;
 
   // Format stories for StoryCard
-  const ALL_REACTION_TYPES = ["based", "emotional_damage", "vibes", "l", "w", "sus"];
+  const ALL_REACTION_TYPES = ["based", "emotional_damage", "vibes", "l", "w", "sus", "acknowledged"];
 
   const stories: Story[] = (dbStories || [])
     .filter((row: any) => {
@@ -107,7 +121,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
         row.reactions.forEach((r: any) => {
           if (reactionCounts[r.reaction_type]) {
             reactionCounts[r.reaction_type].count += 1;
-            if (r.session_id === sessionId) {
+            if (r.reactor_hash === authorHash) {
               reactionCounts[r.reaction_type].userReacted = true;
             }
           }
@@ -128,20 +142,20 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
       return {
         id: row.id,
         index: String(i + 1).padStart(3, "0"),
-        authorId: row.profiles?.codename ? `@${row.profiles.codename}` : row.author_id,
-        authorAvatar: row.profiles?.avatar_url,
-        authorAuraDominant: row.profiles?.aura_dominant || "primary",
+        authorId: row.author_id,
+        authorAvatar: row.author_avatar,
+        authorAuraDominant: row.author_aura_dominant || "primary",
         timestamp: formatTimeAgo(row.created_at),
         auraColor: row.aura_color as AuraColor,
         type: row.type as "text" | "audio",
         content: row.content,
         duration: row.duration,
         reactions: formattedReactions,
-        isMine: row.session_id === sessionId,
+        isMine: row.author_hash === authorHash,
         isPhantom: row.is_phantom,
         phantomExpiresAt: row.phantom_expires_at,
-        isEncrypted: row.is_encrypted,
-        decryptThreshold: row.decrypt_threshold,
+        isSealed: row.is_sealed,
+        revealThreshold: row.reveal_threshold,
         signalFlare: row.signal_flare || "none",
       };
     });
@@ -167,7 +181,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
           <h1 className="font-headline-xl text-4xl font-bold mb-2 neon-text-glow">@{profile.codename}</h1>
           
           {profile.bio && (
-            <p className="font-body-md text-on-surface-variant max-w-lg mb-6">{profile.bio}</p>
+            <p className="font-body-md text-on-surface-variant max-w-lg mb-6 whitespace-pre-wrap text-center mx-auto">{profile.bio}</p>
           )}
 
           <div className="flex gap-8 mb-8 font-label-mono">

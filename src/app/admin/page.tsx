@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import {
-  verifyAdminPassword,
+  checkIsAdminAction,
   createAdminPostAction,
   deleteStoryAction,
   getAllStoriesForAdmin,
@@ -10,18 +10,31 @@ import {
 } from "@/src/app/actions";
 
 export default function AdminPage() {
-  const [password, setPassword] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [error, setError] = useState("");
   const [stories, setStories] = useState<any[]>([]);
   const [profiles, setProfiles] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      loadData();
+    checkAdmin();
+  }, []);
+
+  const checkAdmin = async () => {
+    try {
+      const isAdmin = await checkIsAdminAction();
+      if (isAdmin) {
+        setIsAuthenticated(true);
+        loadData();
+      } else {
+        setError("Unauthorized: You do not have admin privileges.");
+        setIsLoading(false);
+      }
+    } catch (e) {
+      setError("Failed to check admin status.");
+      setIsLoading(false);
     }
-  }, [isAuthenticated]);
+  };
 
   const loadData = async () => {
     setIsLoading(true);
@@ -36,17 +49,6 @@ export default function AdminPage() {
       setError(err.message || "Failed to load data");
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    const isValid = await verifyAdminPassword(password);
-    if (isValid) {
-      setIsAuthenticated(true);
-    } else {
-      setError("Invalid password");
     }
   };
 
@@ -75,25 +77,16 @@ export default function AdminPage() {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-[#131313] grid place-items-center p-4">
-        <form onSubmit={handleLogin} className="glass-card p-8 w-[100%] max-w-[400px] flex flex-col gap-6 mx-auto">
+        <div className="glass-card p-8 w-[100%] max-w-[400px] flex flex-col gap-6 mx-auto">
           <h1 className="font-headline-xl text-3xl font-bold neon-text-glow text-center text-[#e5e2e1]">
             ADMIN GATE
           </h1>
-          {error && <p className="text-red-500 font-label-mono text-center text-sm">{error}</p>}
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter Admin Password"
-            className="w-full p-4 bg-surface-container border border-surface-container-highest text-white rounded-lg font-body-md outline-none focus:border-brand-cyan transition-colors"
-          />
-          <button
-            type="submit"
-            className="btn-primary w-full py-4 font-bold tracking-wider glitch-hover"
-          >
-            ENTER
-          </button>
-        </form>
+          {isLoading ? (
+            <p className="text-brand-cyan font-label-mono text-center text-sm animate-pulse">Verifying privileges...</p>
+          ) : (
+            <p className="text-red-500 font-label-mono text-center text-sm">{error || "Access Denied"}</p>
+          )}
+        </div>
       </div>
     );
   }
@@ -119,7 +112,7 @@ export default function AdminPage() {
           <input 
             type="file" 
             name="image" 
-            accept="image/*" 
+            accept="image/*,video/*" 
             className="w-full text-sm text-white/70 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-label-mono file:bg-brand-cyan/20 file:text-brand-cyan hover:file:bg-brand-cyan/30"
           />
           <button

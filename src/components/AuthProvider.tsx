@@ -296,7 +296,7 @@ export default function AuthProvider({
             color: '#c2caad',
             margin: 0,
           }}>
-            Encrypted anonymous feed.<br />
+            Sealed anonymous feed.<br />
             Your identity is protected, your voice is heard.
           </p>
         </div>

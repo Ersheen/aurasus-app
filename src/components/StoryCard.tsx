@@ -5,7 +5,7 @@ import Link from "next/link";
 import ReactionBar, { ReactionCount } from "./ReactionBar";
 import ProfileCard from "./ProfileCard";
 import PhantomTimer, { getPhantomDecayClass } from "./PhantomTimer";
-import EncryptedText from "./EncryptedText";
+import SealedText from "./SealedText";
 import SignalFlare from "./SignalFlare";
 import AcknowledgeButton from "./AcknowledgeButton";
 
@@ -49,8 +49,8 @@ export interface Story {
   isMine?: boolean;
   isPhantom?: boolean;
   phantomExpiresAt?: string | null;
-  isEncrypted?: boolean;
-  decryptThreshold?: number;
+  isSealed?: boolean;
+  RevealThreshold?: number;
   signalFlare?: "none" | "warm" | "hot" | "supernova";
   isAdminPost?: boolean;
   imageUrl?: string | null;
@@ -166,11 +166,11 @@ export default function StoryCard({ story }: { story: Story }) {
 
           {/* Content */}
           {story.type === "text" && story.content && (
-            story.isEncrypted ? (
-              <EncryptedText
+            story.isSealed ? (
+              <SealedText
                 text={story.content}
                 reactionCount={reactionCount}
-                threshold={story.decryptThreshold || 10}
+                threshold={story.RevealThreshold || 10}
               />
             ) : (
               <div className="mb-md">
@@ -179,8 +179,12 @@ export default function StoryCard({ story }: { story: Story }) {
                 </p>
                 {story.imageUrl && (
                   <div className="mt-4 rounded-lg overflow-hidden border border-brand-cyan/20 relative w-full h-auto max-h-[500px]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={story.imageUrl} alt="Post attachment" className="w-full h-auto object-contain max-h-[500px] bg-black/40" />
+                    {story.imageUrl.match(/\.(mp4|webm|ogg)$/i) ? (
+                      <video src={story.imageUrl} controls className="w-full h-auto object-contain max-h-[500px] bg-black/40" />
+                    ) : (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={story.imageUrl} alt="Post attachment" className="w-full h-auto object-contain max-h-[500px] bg-black/40" />
+                    )}
                   </div>
                 )}
               </div>

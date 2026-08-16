@@ -104,12 +104,12 @@ export default function SideNav() {
         })}
       </nav>
 
-      {/* Footer Status */}
-      <div className="mt-auto border-t border-outline-variant/30 px-md pt-md">
-        <div className="flex flex-col gap-1">
+      {/* Footer Status & Logout */}
+      <div className="mt-auto border-t border-outline-variant/30 px-md pt-md pb-md">
+        <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 font-label-data text-label-data text-on-surface-variant">
             <span className="material-symbols-outlined text-[14px]">lock</span>
-            Encrypted Connection
+            Sealed Connection
           </div>
           <div className="flex items-center gap-2 font-label-data text-label-data text-on-surface-variant">
             <span className="material-symbols-outlined text-[14px]">
@@ -117,6 +117,20 @@ export default function SideNav() {
             </span>
             Status: Stealth
           </div>
+          {profile && (
+            <button
+              onClick={async () => {
+                const { createClient } = await import('@/src/lib/supabase/client');
+                const supabase = createClient();
+                await supabase.auth.signOut();
+                window.location.href = '/';
+              }}
+              className="mt-2 flex items-center gap-2 font-label-mono text-label-mono text-error hover:text-error/80 transition-colors cursor-pointer w-full text-left"
+            >
+              <span className="material-symbols-outlined text-[14px]">logout</span>
+              DISCONNECT
+            </button>
+          )}
         </div>
       </div>
     </aside>

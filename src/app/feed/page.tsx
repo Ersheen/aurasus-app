@@ -2,6 +2,7 @@ import Link from "next/link";
 import StoryCard, { Story, AuraColor } from "@/src/components/StoryCard";
 import ComposerTrigger from "@/src/components/ComposerTrigger";
 import RealtimeFeed from "@/src/components/RealtimeFeed";
+import { getAuthorHash } from "@/src/lib/authUtils";
 import { createClient } from "@/src/lib/supabase/server";
 
 function formatTimeAgo(dateString: string) {
@@ -21,11 +22,10 @@ function formatTimeAgo(dateString: string) {
 export default async function FeedPage() {
   const supabase = await createClient();
 
-  // Get current user session to determine if they reacted
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const sessionId = user?.id;
+  const authorHash = user ? getAuthorHash(user.id) : null;
 
   // Fetch stories and their nested reactions
   const { data: dbStories } = await supabase
@@ -38,19 +38,19 @@ export default async function FeedPage() {
       content,
       duration,
       created_at,
-      session_id,
+      author_hash,
+      author_avatar,
+      author_aura_dominant,
       is_phantom,
       phantom_expires_at,
-      is_encrypted,
-      decrypt_threshold,
+      is_Sealed,
+      Reveal_threshold,
       signal_flare,
       is_admin_post,
       image_url,
-      profile_id,
-      profiles:profile_id ( codename, avatar_url, aura_dominant ),
       reactions (
         reaction_type,
-        session_id
+        reactor_hash
       )
     `)
     .order("created_at", { ascending: false });
@@ -75,7 +75,7 @@ export default async function FeedPage() {
       row.reactions.forEach((r: any) => {
         if (reactionCounts[r.reaction_type]) {
           reactionCounts[r.reaction_type].count += 1;
-          if (r.session_id === sessionId) {
+          if (r.reactor_hash === authorHash) {
             reactionCounts[r.reaction_type].userReacted = true;
           }
         }
@@ -96,20 +96,20 @@ export default async function FeedPage() {
     return {
       id: row.id,
       index: String(i + 1).padStart(3, "0"),
-      authorId: row.profiles?.codename ? `@${row.profiles.codename}` : row.author_id,
-      authorAvatar: row.profiles?.avatar_url,
-      authorAuraDominant: row.profiles?.aura_dominant || "primary",
+      authorId: row.author_id,
+      authorAvatar: row.author_avatar,
+      authorAuraDominant: row.author_aura_dominant || "primary",
       timestamp: formatTimeAgo(row.created_at),
       auraColor: row.aura_color as AuraColor,
       type: row.type as "text" | "audio",
       content: row.content,
       duration: row.duration,
       reactions: formattedReactions,
-      isMine: row.session_id === sessionId,
+      isMine: row.author_hash === authorHash,
       isPhantom: row.is_phantom,
       phantomExpiresAt: row.phantom_expires_at,
-      isEncrypted: row.is_encrypted,
-      decryptThreshold: row.decrypt_threshold,
+      isSealed: row.is_Sealed,
+      RevealThreshold: row.Reveal_threshold,
       signalFlare: row.signal_flare || "none",
       isAdminPost: row.is_admin_post || false,
       imageUrl: row.image_url || null,
@@ -129,7 +129,7 @@ export default async function FeedPage() {
             Feed
           </h1>
           <p className="mt-xs font-label-mono text-label-mono uppercase tracking-widest text-primary-fixed neon-text-glow">
-            Anonymous // Encrypted // Real-time
+            Anonymous // Sealed // Real-time
           </p>
         </div>
 
@@ -137,7 +137,7 @@ export default async function FeedPage() {
         <ComposerTrigger />
 
         {/* Feed Items */}
-        <RealtimeFeed initialStories={stories} currentSessionId={sessionId} />
+        <RealtimeFeed initialStories={stories} currentSessionHash={authorHash} />
       </div>
 
       {/* Trending Sidebar (Desktop XL) */}
@@ -157,7 +157,7 @@ export default async function FeedPage() {
                 color: "secondary-container",
               },
               {
-                tag: "#EncryptedLoFi",
+                tag: "#SealedLoFi",
                 count: "8.4k",
                 color: "tertiary-fixed",
               },

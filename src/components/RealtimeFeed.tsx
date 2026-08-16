@@ -6,10 +6,10 @@ import { createClient } from "@/src/lib/supabase/client";
 
 export default function RealtimeFeed({
   initialStories,
-  currentSessionId,
+  currentSessionHash,
 }: {
   initialStories: Story[];
-  currentSessionId?: string;
+  currentSessionHash?: string | null;
 }) {
   const [stories, setStories] = useState<Story[]>(initialStories);
   const supabase = createClient();
@@ -34,6 +34,8 @@ export default function RealtimeFeed({
               id: newRow.id,
               index: newIndex,
               authorId: newRow.author_id,
+              authorAvatar: newRow.author_avatar || null,
+              authorAuraDominant: newRow.author_aura_dominant || "primary",
               timestamp: "Just now",
               auraColor: newRow.aura_color as AuraColor,
               type: newRow.type as "text" | "audio",
@@ -44,11 +46,11 @@ export default function RealtimeFeed({
                 { type: "vibes", count: 0, userReacted: false },
                 { type: "sus", count: 0, userReacted: false },
               ],
-              isMine: newRow.session_id === currentSessionId,
+              isMine: newRow.author_hash === currentSessionHash,
               isPhantom: newRow.is_phantom || false,
               phantomExpiresAt: newRow.phantom_expires_at || null,
-              isEncrypted: newRow.is_encrypted || false,
-              decryptThreshold: newRow.decrypt_threshold || 10,
+              isSealed: newRow.is_Sealed || false,
+              RevealThreshold: newRow.Reveal_threshold || 10,
               signalFlare: newRow.signal_flare || "none",
               isAdminPost: newRow.is_admin_post || false,
             };

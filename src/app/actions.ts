@@ -2,9 +2,12 @@
 
 import { createClient } from "@/src/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { analyzeSentimentAndGetAura } from "@/src/lib/gemini";
 
 import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
+import { getAuthorHash } from "@/src/lib/authUtils";
+import { checkRateLimit } from "@/src/lib/rateLimit";
 
 // ============================================
 // Profile Actions
@@ -102,29 +105,49 @@ export async function uploadAvatarAction(formData: FormData) {
 // Follow Actions
 // ============================================
 
-export async function toggleFollowAction(targetUserId: string) {
+export async function toggleFollowAction(targetCodename: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-  if (user.id === targetUserId) throw new Error("Cannot follow yourself");
+  if (!user) throw new Error("Must be authenticated to follow.");
+
+  // Get current user's profile ID
+  const { data: currentUserProfile } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("user_id", user.id)
+    .single();
+
+  if (!currentUserProfile) throw new Error("User profile not found.");
+
+  // Get target user's profile ID
+  const { data: targetProfile } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("codename", targetCodename)
+    .single();
+
+  if (!targetProfile) throw new Error("Target profile not found.");
+  if (currentUserProfile.id === targetProfile.id) throw new Error("Cannot follow yourself");
 
   const { data: existing } = await supabase
     .from("follows")
     .select("id")
-    .eq("follower_id", user.id)
-    .eq("following_id", targetUserId)
+    .eq("follower_id", currentUserProfile.id)
+    .eq("following_id", targetProfile.id)
     .single();
 
   if (existing) {
+    // Unfollow
     await supabase.from("follows").delete().eq("id", existing.id);
   } else {
+    // Follow
     await supabase.from("follows").insert({
-      follower_id: user.id,
-      following_id: targetUserId,
+      follower_id: currentUserProfile.id,
+      following_id: targetProfile.id,
     });
   }
 
-  revalidatePath("/");
+  revalidatePath(`/profile/${targetCodename}`);
   return !existing; // true = now following, false = unfollowed
 }
 
@@ -137,10 +160,16 @@ export async function createStoryAction(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Must be authenticated to post.");
 
+  const headersList = await headers();
+  const ip = headersList.get("x-forwarded-for") || "127.0.0.1";
+  if (!checkRateLimit(ip)) {
+    throw new Error("Rate limit exceeded. Please wait a moment.");
+  }
+
   // Get user's profile
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, codename")
+    .select("id, codename, avatar_url, aura_dominant")
     .eq("user_id", user.id)
     .single();
 
@@ -150,8 +179,8 @@ export async function createStoryAction(formData: FormData) {
   const content = formData.get("content") as string;
   const isPhantom = formData.get("is_phantom") === "true";
   const phantomDuration = formData.get("phantom_duration") as string; // "1h", "6h", "24h"
-  const isEncrypted = formData.get("is_encrypted") === "true";
-  const decryptThreshold = parseInt(formData.get("decrypt_threshold") as string) || 10;
+  const isSealed = formData.get("is_Sealed") === "true";
+  const RevealThreshold = parseInt(formData.get("Reveal_threshold") as string) || 10;
 
   const auraColor = await analyzeSentimentAndGetAura(content);
 
@@ -162,17 +191,20 @@ export async function createStoryAction(formData: FormData) {
     phantomExpiresAt = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
   }
 
+  const authorHash = getAuthorHash(user.id);
+
   const { error } = await supabase.from("stories").insert({
     author_id: authorId,
     aura_color: auraColor,
     type,
     content,
-    session_id: user.id,
-    profile_id: profile?.id || null,
+    author_hash: authorHash,
+    author_avatar: profile?.avatar_url || null,
+    author_aura_dominant: profile?.aura_dominant || 'primary',
     is_phantom: isPhantom,
     phantom_expires_at: phantomExpiresAt,
-    is_encrypted: isEncrypted,
-    decrypt_threshold: isEncrypted ? decryptThreshold : null,
+    is_Sealed: isSealed,
+    Reveal_threshold: isSealed ? RevealThreshold : null,
   });
 
   if (error) throw new Error(error.message);
@@ -209,11 +241,19 @@ export async function toggleReactionAction(storyId: string, reactionType: string
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Must be authenticated to react.");
 
+  const headersList = await headers();
+  const ip = headersList.get("x-forwarded-for") || "127.0.0.1";
+  if (!checkRateLimit(ip)) {
+    throw new Error("Rate limit exceeded. Please wait a moment.");
+  }
+
+  const reactorHash = getAuthorHash(user.id);
+
   const { data: existing } = await supabase
     .from("reactions")
     .select("id")
     .eq("story_id", storyId)
-    .eq("session_id", user.id)
+    .eq("reactor_hash", reactorHash)
     .eq("reaction_type", reactionType)
     .single();
 
@@ -222,7 +262,7 @@ export async function toggleReactionAction(storyId: string, reactionType: string
   } else {
     await supabase.from("reactions").insert({
       story_id: storyId,
-      session_id: user.id,
+      reactor_hash: reactorHash,
       reaction_type: reactionType,
     });
   }
@@ -235,27 +275,39 @@ export async function createVoiceStoryAction(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Must be authenticated to post.");
 
+  const headersList = await headers();
+  const ip = headersList.get("x-forwarded-for") || "127.0.0.1";
+  if (!checkRateLimit(ip)) {
+    throw new Error("Rate limit exceeded. Please wait a moment.");
+  }
+
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, codename")
+    .select("id, codename, avatar_url, aura_dominant")
     .eq("user_id", user.id)
     .single();
 
   const authorId = profile ? `@${profile.codename}` : `@anon_${Math.random().toString(16).substring(2, 6)}`;
+  const authorHash = getAuthorHash(user.id);
 
   const audioFile = formData.get("audio") as File;
   const duration = formData.get("duration") as string;
 
   if (!audioFile || audioFile.size === 0) throw new Error("No audio data received.");
 
+  const adminSupabase = createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+
   const fileName = `${user.id}/${Date.now()}.webm`;
-  const { error: uploadError } = await supabase.storage
+  const { error: uploadError } = await adminSupabase.storage
     .from("voice-stories")
     .upload(fileName, audioFile, { contentType: audioFile.type || "audio/webm", upsert: false });
 
   if (uploadError) throw new Error("Failed to upload: " + uploadError.message);
 
-  const { data: urlData } = supabase.storage.from("voice-stories").getPublicUrl(fileName);
+  const { data: urlData } = adminSupabase.storage.from("voice-stories").getPublicUrl(fileName);
 
   const { error } = await supabase.from("stories").insert({
     author_id: authorId,
@@ -263,8 +315,9 @@ export async function createVoiceStoryAction(formData: FormData) {
     type: "audio",
     content: urlData.publicUrl,
     duration,
-    session_id: user.id,
-    profile_id: profile?.id || null,
+    author_hash: authorHash,
+    author_avatar: profile?.avatar_url || null,
+    author_aura_dominant: profile?.aura_dominant || 'primary',
   });
 
   if (error) throw new Error(error.message);
@@ -275,14 +328,36 @@ export async function createVoiceStoryAction(formData: FormData) {
 // Admin Actions
 // ============================================
 
-export async function verifyAdminPassword(password: string) {
-  return password === process.env.ADMIN_SECRET;
-}
-
-export async function createAdminPostAction(formData: FormData) {
+async function requireAdmin() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("is_admin")
+    .eq("user_id", user.id)
+    .single();
+
+  if (!profile?.is_admin) {
+    throw new Error("Unauthorized: Admin access required.");
+  }
+
+  return user.id;
+}
+
+export async function checkIsAdminAction() {
+  try {
+    await requireAdmin();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+export async function createAdminPostAction(formData: FormData) {
+  const adminUserId = await requireAdmin();
+  const supabase = await createClient();
 
   const content = formData.get("content") as string;
   if (!content?.trim()) throw new Error("Content is required");
@@ -308,23 +383,38 @@ export async function createAdminPostAction(formData: FormData) {
     imageUrl = urlData.publicUrl;
   }
 
-  const { error } = await supabase.from("stories").insert({
+  const authorHash = getAuthorHash(adminUserId);
+
+  const { data: newStory, error } = await supabase.from("stories").insert({
     author_id: authorId,
     aura_color: "brand",
     type: "text",
     content,
-    session_id: user.id,
-    profile_id: null,
+    author_hash: authorHash,
     is_admin_post: true,
     signal_flare: "supernova",
     image_url: imageUrl,
-  });
+  }).select("id").single();
 
   if (error) throw new Error(error.message);
+
+  // Log audit
+  const adminSupabase = createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+  await adminSupabase.from("admin_audit_log").insert({
+    actor_id: adminUserId,
+    action: "BROADCAST",
+    target_id: newStory.id,
+  });
+
   revalidatePath("/feed");
 }
 
 export async function deleteStoryAction(storyId: string) {
+  const adminUserId = await requireAdmin();
+
   // We MUST use the service role key to bypass RLS for admin deletions
   const supabase = createSupabaseAdmin(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -338,6 +428,13 @@ export async function deleteStoryAction(storyId: string) {
   const { error } = await supabase.from("stories").delete().eq("id", storyId);
   if (error) throw new Error(error.message);
   
+  // Log audit
+  await supabase.from("admin_audit_log").insert({
+    actor_id: adminUserId,
+    action: "DELETE_STORY",
+    target_id: storyId,
+  });
+
   revalidatePath("/feed");
 }
 
@@ -346,12 +443,14 @@ export async function acknowledgePostAction(storyId: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Must be authenticated.");
 
+  const reactorHash = getAuthorHash(user.id);
+
   // Check if already acknowledged
   const { data: existing } = await supabase
     .from("reactions")
     .select("id")
     .eq("story_id", storyId)
-    .eq("session_id", user.id)
+    .eq("reactor_hash", reactorHash)
     .eq("reaction_type", "acknowledged")
     .single();
 
@@ -362,7 +461,7 @@ export async function acknowledgePostAction(storyId: string) {
     // Add acknowledgment
     await supabase.from("reactions").insert({
       story_id: storyId,
-      session_id: user.id,
+      reactor_hash: reactorHash,
       reaction_type: "acknowledged",
     });
   }
@@ -371,6 +470,7 @@ export async function acknowledgePostAction(storyId: string) {
 }
 
 export async function getAllStoriesForAdmin() {
+  await requireAdmin();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("stories")
@@ -382,7 +482,7 @@ export async function getAllStoriesForAdmin() {
       created_at,
       is_admin_post,
       is_phantom,
-      is_encrypted,
+      is_Sealed,
       image_url,
       profiles:profile_id ( codename )
     `)
@@ -393,8 +493,14 @@ export async function getAllStoriesForAdmin() {
 }
 
 export async function getAllProfilesForAdmin() {
-  const supabase = await createClient();
-  const { data, error } = await supabase
+  await requireAdmin();
+  // Using service role here so admin can see user_id if needed, though they shouldn't need it.
+  const adminSupabase = createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+  
+  const { data, error } = await adminSupabase
     .from("profiles")
     .select("id, codename, avatar_url, bio, created_at, user_id")
     .order("created_at", { ascending: false });
