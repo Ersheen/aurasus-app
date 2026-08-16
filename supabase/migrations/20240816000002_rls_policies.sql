@@ -1,5 +1,6 @@
 -- Migration 2: Secure profiles, follows, and enforce RLS
 
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS is_admin boolean DEFAULT false;
 -- 1. Redesign Follows to point to profiles(id) instead of auth.users(id)
 ALTER TABLE public.follows
   DROP CONSTRAINT IF EXISTS follows_follower_id_fkey,
