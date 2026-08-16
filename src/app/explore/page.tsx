@@ -134,7 +134,7 @@ export default async function ExplorePage() {
         </div>
 
         {/* Trending Feed */}
-        <RealtimeFeed initialStories={stories} currentSessionId={sessionId} />
+        <RealtimeFeed initialStories={finalStories} currentSessionHash={authorHash} />
       </div>
     </div>
   );
