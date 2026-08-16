@@ -13,8 +13,8 @@ ALTER TABLE public.stories
 -- WHERE s.profile_id = p.id;
 
 ALTER TABLE public.stories
-  DROP COLUMN session_id,
-  DROP COLUMN profile_id;
+  DROP COLUMN session_id CASCADE,
+  DROP COLUMN profile_id CASCADE;
 
 -- Reactions also need to stop leaking session_id. 
 -- Wait, reactions need to prevent duplicate reactions from the same user.
@@ -26,7 +26,7 @@ ALTER TABLE public.reactions
 -- SET reactor_hash = encode(digest(session_id::text || 'AurasusSalt123', 'sha256'), 'hex');
 
 ALTER TABLE public.reactions
-  DROP COLUMN session_id;
+  DROP COLUMN session_id CASCADE;
 
 ALTER TABLE public.reactions
   ADD UNIQUE (story_id, reactor_hash, reaction_type);
