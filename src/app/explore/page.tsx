@@ -153,7 +153,7 @@ export default async function ExplorePage(props: { searchParams: Promise<{ genre
         </div>
 
         {/* Trending Feed */}
-        <RealtimeFeed initialStories={finalStories} currentSessionHash={authorHash} />
+        <RealtimeFeed key={currentGenre} initialStories={finalStories} currentSessionHash={authorHash} />
       </div>
     </div>
   );
