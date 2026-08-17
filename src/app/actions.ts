@@ -236,6 +236,19 @@ export async function createStoryAction(formData: FormData) {
   revalidatePath("/feed");
 }
 
+export async function deleteStoryAction(storyId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Must be authenticated to delete.");
+
+  // RLS ensures only the author can actually delete their own post
+  const { error } = await supabase.from("stories").delete().eq("id", storyId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/feed");
+  revalidatePath("/explore");
+}
+
 export async function toggleReactionAction(storyId: string, reactionType: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

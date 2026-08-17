@@ -8,6 +8,7 @@ import PhantomTimer, { getPhantomDecayClass } from "./PhantomTimer";
 import SealedText from "./SealedText";
 import SignalFlare from "./SignalFlare";
 import AcknowledgeButton from "./AcknowledgeButton";
+import { deleteStoryAction } from "@/src/app/actions";
 
 export type AuraColor = "primary" | "secondary" | "tertiary" | "error" | "brand";
 
@@ -161,6 +162,25 @@ export default function StoryCard({ story }: { story: Story }) {
               <span className="font-label-data text-label-data text-on-surface-variant">
                 {story.timestamp}
               </span>
+              {story.isMine && (
+                <button
+                  onClick={async () => {
+                    if (confirm("Are you sure you want to delete this story?")) {
+                      try {
+                        await deleteStoryAction(story.id);
+                      } catch (err) {
+                        console.error(err);
+                        alert("Failed to delete story.");
+                      }
+                    }
+                  }}
+                  className="ml-2 flex items-center justify-center text-on-surface-variant hover:text-error transition-colors"
+                  aria-label="Delete story"
+                  title="Delete story"
+                >
+                  <span className="material-symbols-outlined text-[16px]">delete</span>
+                </button>
+              )}
             </div>
           </div>
 
