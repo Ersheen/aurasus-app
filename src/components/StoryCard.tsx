@@ -75,8 +75,6 @@ export default function StoryCard({ story }: { story: Story }) {
   const [isDeleted, setIsDeleted] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement>(null);
-
-  if (isDeleted) return null;
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
@@ -124,6 +122,8 @@ export default function StoryCard({ story }: { story: Story }) {
     const s = Math.floor(seconds % 60);
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   };
+
+  if (isDeleted) return null;
 
   return (
     <SignalFlare flareLevel={story.signalFlare || "none"}>
