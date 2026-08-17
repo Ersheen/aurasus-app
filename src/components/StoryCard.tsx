@@ -174,7 +174,7 @@ export default function StoryCard({ story }: { story: Story }) {
               />
             ) : (
               <div className="mb-md">
-                <p className="font-body-md text-on-surface">
+                <p className="font-body-md text-on-surface break-words whitespace-pre-wrap">
                   {story.content}
                 </p>
                 {story.imageUrl && (

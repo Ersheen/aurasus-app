@@ -3,6 +3,7 @@ import { Story, AuraColor } from "@/src/components/StoryCard";
 import RealtimeFeed from "@/src/components/RealtimeFeed";
 import ComposerTrigger from "@/src/components/ComposerTrigger";
 import { getAuthorHash } from "@/src/lib/authUtils";
+import Link from "next/link";
 
 export const revalidate = 60; // Refresh trending every 60s
 
@@ -20,7 +21,9 @@ function formatTimeAgo(dateString: string) {
   return `${diffInDays}d ago`;
 }
 
-export default async function ExplorePage() {
+export default async function ExplorePage(props: { searchParams: Promise<{ genre?: string }> }) {
+  const searchParams = await props.searchParams;
+  const currentGenre = searchParams.genre || "All";
   const supabase = await createClient();
 
   const {
@@ -96,10 +99,25 @@ export default async function ExplorePage() {
 
   stories.sort((a: any, b: any) => b._totalReactions - a._totalReactions);
   
-  const finalStories = stories.map((s, i) => {
+  let finalStories = stories.map((s, i) => {
     const { _totalReactions, ...cleanStory } = s as any;
     return { ...cleanStory, index: String(i + 1).padStart(3, "0") };
   });
+
+  // Filter by genre
+  if (currentGenre !== "All") {
+    const genreMap: Record<string, string[]> = {
+      "Hype": ["primary"],
+      "Confessions": ["secondary"],
+      "Rant": ["error"],
+      "Secrets": ["brand"],
+      "Chill": ["tertiary"]
+    };
+    const mappedAura = genreMap[currentGenre];
+    if (mappedAura) {
+      finalStories = finalStories.filter(s => mappedAura.includes(s.auraColor));
+    }
+  }
 
   return (
     <div className="relative mx-auto flex w-full max-w-7xl gap-lg px-md py-lg">
@@ -119,17 +137,18 @@ export default async function ExplorePage() {
 
         {/* Genre Filters */}
         <div className="my-md flex items-center gap-sm overflow-x-auto pb-2 scrollbar-hide">
-          {["All", "Funny", "Wholesome", "Rant", "Secrets", "Confessions"].map((genre) => (
-            <button
+          {["All", "Hype", "Confessions", "Rant", "Secrets", "Chill"].map((genre) => (
+            <Link
+              href={genre === "All" ? "/explore" : `/explore?genre=${genre}`}
               key={genre}
               className={`flex-shrink-0 rounded-full border px-4 py-1.5 font-label-mono text-sm uppercase transition-colors ${
-                genre === "All"
+                currentGenre === genre
                   ? "border-primary bg-primary/10 text-primary"
                   : "border-outline-variant/30 text-on-surface-variant hover:border-primary/50 hover:text-primary"
               }`}
             >
               {genre}
-            </button>
+            </Link>
           ))}
         </div>
 

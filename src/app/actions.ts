@@ -295,19 +295,14 @@ export async function createVoiceStoryAction(formData: FormData) {
 
   if (!audioFile || audioFile.size === 0) throw new Error("No audio data received.");
 
-  const adminSupabase = createSupabaseAdmin(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-
   const fileName = `${user.id}/${Date.now()}.webm`;
-  const { error: uploadError } = await adminSupabase.storage
+  const { error: uploadError } = await supabase.storage
     .from("voice-stories")
     .upload(fileName, audioFile, { contentType: audioFile.type || "audio/webm", upsert: false });
 
-  if (uploadError) throw new Error("Failed to upload: " + uploadError.message);
+  if (uploadError) throw new Error("Failed to upload audio: " + uploadError.message);
 
-  const { data: urlData } = adminSupabase.storage.from("voice-stories").getPublicUrl(fileName);
+  const { data: urlData } = supabase.storage.from("voice-stories").getPublicUrl(fileName);
 
   const { error } = await supabase.from("stories").insert({
     author_id: authorId,
