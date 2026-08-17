@@ -420,7 +420,7 @@ export async function createAdminPostAction(formData: FormData) {
   revalidatePath("/feed");
 }
 
-export async function deleteStoryAction(storyId: string) {
+export async function adminDeleteStoryAction(storyId: string) {
   const adminUserId = await requireAdmin();
 
   // We MUST use the service role key to bypass RLS for admin deletions
