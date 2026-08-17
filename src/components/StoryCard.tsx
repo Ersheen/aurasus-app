@@ -9,6 +9,7 @@ import SealedText from "./SealedText";
 import SignalFlare from "./SignalFlare";
 import AcknowledgeButton from "./AcknowledgeButton";
 import { deleteStoryAction } from "@/src/app/actions";
+import toast from "react-hot-toast";
 
 export type AuraColor = "primary" | "secondary" | "tertiary" | "error" | "brand";
 
@@ -70,7 +71,12 @@ export default function StoryCard({ story }: { story: Story }) {
   }, [story.reactions]);
 
   // Audio playback state
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeleted, setIsDeleted] = useState(false);
+
+  const audioRef = useRef<HTMLAudioElement>(null);
+
+  if (isDeleted) return null;
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
@@ -165,18 +171,27 @@ export default function StoryCard({ story }: { story: Story }) {
               {story.isMine && (
                 <button
                   onClick={async () => {
-                    if (confirm("Are you sure you want to delete this story?")) {
-                      try {
-                        await deleteStoryAction(story.id);
-                      } catch (err) {
-                        console.error(err);
-                        alert("Failed to delete story.");
+                    if (isDeleting) return;
+                    setIsDeleting(true);
+                    
+                    toast.promise(
+                      deleteStoryAction(story.id),
+                      {
+                        loading: 'Deleting story...',
+                        success: () => {
+                          setIsDeleted(true);
+                          return 'Story deleted';
+                        },
+                        error: 'Failed to delete story'
                       }
-                    }
+                    ).finally(() => {
+                      if (!isDeleted) setIsDeleting(false);
+                    });
                   }}
-                  className="ml-2 flex items-center justify-center text-on-surface-variant hover:text-error transition-colors"
+                  className={`ml-2 flex items-center justify-center transition-colors cursor-pointer ${isDeleting ? "text-on-surface-variant/50 cursor-not-allowed" : "text-on-surface-variant hover:text-error"}`}
                   aria-label="Delete story"
                   title="Delete story"
+                  disabled={isDeleting}
                 >
                   <span className="material-symbols-outlined text-[16px]">delete</span>
                 </button>

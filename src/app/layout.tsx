@@ -6,6 +6,7 @@ import SideNav from "@/src/components/SideNav";
 import BottomNav from "@/src/components/BottomNav";
 import ComposerProvider from "@/src/components/ComposerProvider";
 import AuthProvider from "@/src/components/AuthProvider";
+import { Toaster } from "react-hot-toast";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
@@ -59,6 +60,13 @@ export default function RootLayout({
             <BottomNav />
           </ComposerProvider>
         </AuthProvider>
+        <Toaster position="bottom-center" toastOptions={{
+          style: {
+            background: '#1a1a1a',
+            color: '#fff',
+            border: '1px solid rgba(0, 240, 255, 0.2)',
+          },
+        }} />
       </body>
     </html>
   );
