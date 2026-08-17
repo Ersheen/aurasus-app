@@ -60,7 +60,7 @@ export default function RootLayout({
             <BottomNav />
           </ComposerProvider>
         </AuthProvider>
-        <Toaster position="bottom-center" toastOptions={{
+        <Toaster position="top-center" containerStyle={{ top: 80 }} toastOptions={{
           style: {
             background: '#1a1a1a',
             color: '#fff',
