@@ -38,13 +38,18 @@ export default function AdminPage() {
 
   const loadData = async () => {
     setIsLoading(true);
+    setError("");
     try {
-      const [fetchedStories, fetchedProfiles] = await Promise.all([
+      const [storiesResult, profilesResult] = await Promise.all([
         getAllStoriesForAdmin(),
         getAllProfilesForAdmin(),
       ]);
-      setStories(fetchedStories);
-      setProfiles(fetchedProfiles);
+      const errors: string[] = [];
+      if (storiesResult.error) errors.push("Stories: " + storiesResult.error);
+      if (profilesResult.error) errors.push("Profiles: " + profilesResult.error);
+      if (errors.length > 0) setError(errors.join(" | "));
+      setStories(storiesResult.data);
+      setProfiles(profilesResult.data);
     } catch (err: any) {
       setError(err.message || "Failed to load data");
     } finally {

@@ -514,39 +514,45 @@ export async function acknowledgePostAction(storyId: string) {
   revalidatePath("/feed");
 }
 
-export async function getAllStoriesForAdmin() {
-  await requireAdmin();
-  const supabase = getAdminClient();
-  const { data, error } = await supabase
-    .from("stories")
-    .select(`
-      id,
-      author_id,
-      content,
-      type,
-      created_at,
-      is_admin_post,
-      is_phantom,
-      is_sealed,
-      image_url
-    `)
-    .order("created_at", { ascending: false });
+export async function getAllStoriesForAdmin(): Promise<{ data: any[]; error?: string }> {
+  try {
+    await requireAdmin();
+    const supabase = getAdminClient();
+    const { data, error } = await supabase
+      .from("stories")
+      .select(`
+        id,
+        author_id,
+        content,
+        type,
+        created_at,
+        is_admin_post,
+        is_phantom,
+        is_sealed,
+        image_url
+      `)
+      .order("created_at", { ascending: false });
 
-  if (error) throw new Error(error.message);
-  return data || [];
+    if (error) return { data: [], error: error.message };
+    return { data: data || [] };
+  } catch (e: any) {
+    return { data: [], error: e.message || "Failed to load stories" };
+  }
 }
 
-export async function getAllProfilesForAdmin() {
-  await requireAdmin();
-  // Using service role here so admin can see user_id if needed, though they shouldn't need it.
-  const adminSupabase = getAdminClient();
-  
-  const { data, error } = await adminSupabase
-    .from("profiles")
-    .select("id, codename, avatar_url, bio, created_at, user_id")
-    .order("created_at", { ascending: false });
+export async function getAllProfilesForAdmin(): Promise<{ data: any[]; error?: string }> {
+  try {
+    await requireAdmin();
+    const adminSupabase = getAdminClient();
+    
+    const { data, error } = await adminSupabase
+      .from("profiles")
+      .select("id, codename, avatar_url, bio, created_at, user_id")
+      .order("created_at", { ascending: false });
 
-  if (error) throw new Error(error.message);
-  return data || [];
+    if (error) return { data: [], error: error.message };
+    return { data: data || [] };
+  } catch (e: any) {
+    return { data: [], error: e.message || "Failed to load profiles" };
+  }
 }
-
