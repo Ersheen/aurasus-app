@@ -512,8 +512,7 @@ export async function getAllStoriesForAdmin() {
       is_admin_post,
       is_phantom,
       is_sealed,
-      image_url,
-      profiles:profile_id ( codename )
+      image_url
     `)
     .order("created_at", { ascending: false });
 
