@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import {
   checkIsAdminAction,
   createAdminPostAction,
-  deleteStoryAction,
+  adminDeleteStoryAction,
   getAllStoriesForAdmin,
   getAllProfilesForAdmin,
 } from "@/src/app/actions";
@@ -67,7 +67,7 @@ export default function AdminPage() {
   const handleDeleteStory = async (storyId: string) => {
     if (!confirm("Are you sure you want to delete this story?")) return;
     try {
-      await deleteStoryAction(storyId);
+      await adminDeleteStoryAction(storyId);
       await loadData();
     } catch (err: any) {
       setError(err.message || "Failed to delete story");

@@ -241,8 +241,29 @@ export async function deleteStoryAction(storyId: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Must be authenticated to delete.");
 
-  // RLS ensures only the author can actually delete their own post
-  const { error } = await supabase.from("stories").delete().eq("id", storyId);
+  // Verify ownership before bypassing RLS
+  const authorHash = getAuthorHash(user.id);
+  const { data: story, error: fetchError } = await supabase
+    .from("stories")
+    .select("id")
+    .eq("id", storyId)
+    .eq("author_hash", authorHash)
+    .single();
+
+  if (fetchError || !story) {
+    throw new Error("Unauthorized to delete this story");
+  }
+
+  const adminSupabase = createSupabaseAdmin(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+
+  // Delete reactions first (foreign key constraint)
+  await adminSupabase.from("reactions").delete().eq("story_id", storyId);
+
+  // Now delete the story
+  const { error } = await adminSupabase.from("stories").delete().eq("id", storyId);
   if (error) throw new Error(error.message);
 
   revalidatePath("/feed");

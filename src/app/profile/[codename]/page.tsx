@@ -81,6 +81,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
         is_sealed,
         reveal_threshold,
         signal_flare,
+        is_admin_post,
+        image_url,
         reactions (
           reaction_type,
           reactor_hash
@@ -155,8 +157,10 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
         isPhantom: row.is_phantom,
         phantomExpiresAt: row.phantom_expires_at,
         isSealed: row.is_sealed,
-        revealThreshold: row.reveal_threshold,
+        RevealThreshold: row.reveal_threshold,
         signalFlare: row.signal_flare || "none",
+        isAdminPost: row.is_admin_post || false,
+        imageUrl: row.image_url || null,
       };
     });
 

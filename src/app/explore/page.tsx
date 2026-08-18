@@ -36,7 +36,7 @@ export default async function ExplorePage(props: { searchParams: Promise<{ genre
     .select(`
       id, author_id, aura_color, type, content, duration, created_at, author_hash,
       author_avatar, author_aura_dominant,
-      is_phantom, phantom_expires_at, is_sealed, reveal_threshold, signal_flare,
+      is_phantom, phantom_expires_at, is_sealed, reveal_threshold, signal_flare, is_admin_post, image_url,
       reactions ( reaction_type, reactor_hash )
     `)
     .order("created_at", { ascending: false });
@@ -94,6 +94,8 @@ export default async function ExplorePage(props: { searchParams: Promise<{ genre
         isSealed: row.is_sealed,
         RevealThreshold: row.reveal_threshold,
         signalFlare: row.signal_flare || "none",
+        isAdminPost: row.is_admin_post || false,
+        imageUrl: row.image_url || null,
       };
     });
 
