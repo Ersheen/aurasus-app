@@ -280,7 +280,8 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
             <div className="relative h-full w-full">
               <textarea
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => setText(e.target.value.slice(0, 500))}
+                maxLength={500}
                 className="text-glow h-full min-h-[150px] w-full resize-none rounded-none border-0 border-b border-outline-variant bg-transparent p-md font-label-mono text-primary transition-all placeholder:text-on-surface-variant/50 focus:border-brand-cyan focus:ring-0"
                 placeholder="> Input Sealed thought..."
               />

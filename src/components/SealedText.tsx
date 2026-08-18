@@ -45,14 +45,22 @@ export default function SealedText({ text, reactionCount, threshold }: SealedTex
   return (
     <div className="relative group">
       <div className="flex flex-wrap gap-[1px]">
-        {revealedChars.map((c, i) => (
-          <span
-            key={i}
-            className={c.revealed ? "sealed-char revealed text-on-surface" : "sealed-char"}
-          >
-            {c.revealed ? c.char : "█"}
-          </span>
-        ))}
+        {revealedChars.map((c, i) => {
+          if (c.char === "\n") {
+            return <div key={i} className="basis-full h-0" />;
+          }
+          if (c.char === " ") {
+            return <span key={i} className="w-2"></span>;
+          }
+          return (
+            <span
+              key={i}
+              className={c.revealed ? "sealed-char revealed text-on-surface" : "sealed-char"}
+            >
+              {c.revealed ? c.char : "█"}
+            </span>
+          );
+        })}
       </div>
       
       {!isFullyRevealed && (
