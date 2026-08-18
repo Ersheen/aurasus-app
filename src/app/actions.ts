@@ -5,9 +5,27 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { analyzeSentimentAndGetAura } from "@/src/lib/gemini";
 
-import { createClient as createSupabaseAdmin } from "@supabase/supabase-js";
+import { createClient as _createSupabaseRaw } from "@supabase/supabase-js";
 import { getAuthorHash } from "@/src/lib/authUtils";
 import { checkRateLimit } from "@/src/lib/rateLimit";
+
+function createSupabaseAdmin(url: string, key: string) {
+  return _createSupabaseRaw(url, key, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+}
+
+function getAdminClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) {
+    throw new Error("Missing SUPABASE_SERVICE_ROLE_KEY environment variable");
+  }
+  return createSupabaseAdmin(url, key);
+}
 
 // ============================================
 // Profile Actions
@@ -254,10 +272,7 @@ export async function deleteStoryAction(storyId: string) {
     throw new Error("Unauthorized to delete this story");
   }
 
-  const adminSupabase = createSupabaseAdmin(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const adminSupabase = getAdminClient();
 
   // Delete reactions first (foreign key constraint)
   await adminSupabase.from("reactions").delete().eq("story_id", storyId);
@@ -388,10 +403,7 @@ export async function createAdminPostAction(formData: FormData): Promise<{ succe
   try {
     const adminUserId = await requireAdmin();
 
-    const adminSupabase = createSupabaseAdmin(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
+    const adminSupabase = getAdminClient();
 
     const content = formData.get("content") as string;
     if (!content?.trim()) return { success: false, error: "Content is required" };
@@ -446,10 +458,7 @@ export async function adminDeleteStoryAction(storyId: string): Promise<{ success
   try {
     const adminUserId = await requireAdmin();
 
-    const supabase = createSupabaseAdmin(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
+    const supabase = getAdminClient();
 
     // Delete reactions first (foreign key constraint)
     const { error: reactionsError } = await supabase.from("reactions").delete().eq("story_id", storyId);
@@ -507,10 +516,7 @@ export async function acknowledgePostAction(storyId: string) {
 
 export async function getAllStoriesForAdmin() {
   await requireAdmin();
-  const supabase = createSupabaseAdmin(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const supabase = getAdminClient();
   const { data, error } = await supabase
     .from("stories")
     .select(`
@@ -533,10 +539,7 @@ export async function getAllStoriesForAdmin() {
 export async function getAllProfilesForAdmin() {
   await requireAdmin();
   // Using service role here so admin can see user_id if needed, though they shouldn't need it.
-  const adminSupabase = createSupabaseAdmin(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const adminSupabase = getAdminClient();
   
   const { data, error } = await adminSupabase
     .from("profiles")
