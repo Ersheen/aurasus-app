@@ -384,87 +384,94 @@ export async function checkIsAdminAction() {
   }
 }
 
-export async function createAdminPostAction(formData: FormData) {
-  const adminUserId = await requireAdmin();
-  const supabase = await createClient();
+export async function createAdminPostAction(formData: FormData): Promise<{ success: boolean; error?: string }> {
+  try {
+    const adminUserId = await requireAdmin();
 
-  const content = formData.get("content") as string;
-  if (!content?.trim()) throw new Error("Content is required");
-
-  const authorId = "@ADMIN";
-
-  // If there's an image, we handle it
-  const imageFile = formData.get("image") as File;
-  let imageUrl = null;
-
-  if (imageFile && imageFile.size > 0) {
     const adminSupabase = createSupabaseAdmin(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
-    const fileName = `${Date.now()}_${imageFile.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-    const { error: uploadError } = await adminSupabase.storage
-      .from("admin-uploads")
-      .upload(fileName, imageFile, { upsert: false });
-    
-    if (uploadError) throw new Error("Image upload failed: " + uploadError.message);
-    const { data: urlData } = adminSupabase.storage.from("admin-uploads").getPublicUrl(fileName);
-    imageUrl = urlData.publicUrl;
+
+    const content = formData.get("content") as string;
+    if (!content?.trim()) return { success: false, error: "Content is required" };
+
+    const authorId = "@ADMIN";
+
+    // If there's an image, we handle it
+    const imageFile = formData.get("image") as File;
+    let imageUrl = null;
+
+    if (imageFile && imageFile.size > 0) {
+      const fileName = `${Date.now()}_${imageFile.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
+      const { error: uploadError } = await adminSupabase.storage
+        .from("admin-uploads")
+        .upload(fileName, imageFile, { upsert: false });
+
+      if (uploadError) return { success: false, error: "Image upload failed: " + uploadError.message };
+      const { data: urlData } = adminSupabase.storage.from("admin-uploads").getPublicUrl(fileName);
+      imageUrl = urlData.publicUrl;
+    }
+
+    const authorHash = getAuthorHash(adminUserId);
+
+    const { data: newStory, error } = await adminSupabase.from("stories").insert({
+      author_id: authorId,
+      aura_color: "brand",
+      type: "text",
+      content,
+      author_hash: authorHash,
+      is_admin_post: true,
+      signal_flare: "supernova",
+      image_url: imageUrl,
+    }).select("id").single();
+
+    if (error) return { success: false, error: "Failed to create post: " + error.message };
+
+    // Log audit (non-blocking)
+    await adminSupabase.from("admin_audit_log").insert({
+      actor_id: adminUserId,
+      action: "BROADCAST",
+      target_id: newStory.id,
+    }).then(() => {});
+
+    revalidatePath("/feed");
+    return { success: true };
+  } catch (e: any) {
+    return { success: false, error: e.message || "Unknown error during broadcast" };
   }
-
-  const authorHash = getAuthorHash(adminUserId);
-
-  const { data: newStory, error } = await supabase.from("stories").insert({
-    author_id: authorId,
-    aura_color: "brand",
-    type: "text",
-    content,
-    author_hash: authorHash,
-    is_admin_post: true,
-    signal_flare: "supernova",
-    image_url: imageUrl,
-  }).select("id").single();
-
-  if (error) throw new Error(error.message);
-
-  // Log audit
-  const adminSupabase = createSupabaseAdmin(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-  await adminSupabase.from("admin_audit_log").insert({
-    actor_id: adminUserId,
-    action: "BROADCAST",
-    target_id: newStory.id,
-  });
-
-  revalidatePath("/feed");
 }
 
-export async function adminDeleteStoryAction(storyId: string) {
-  const adminUserId = await requireAdmin();
+export async function adminDeleteStoryAction(storyId: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    const adminUserId = await requireAdmin();
 
-  // We MUST use the service role key to bypass RLS for admin deletions
-  const supabase = createSupabaseAdmin(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+    const supabase = createSupabaseAdmin(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
 
-  // Delete reactions first (foreign key constraint)
-  await supabase.from("reactions").delete().eq("story_id", storyId);
-  
-  // Delete the story
-  const { error } = await supabase.from("stories").delete().eq("id", storyId);
-  if (error) throw new Error(error.message);
-  
-  // Log audit
-  await supabase.from("admin_audit_log").insert({
-    actor_id: adminUserId,
-    action: "DELETE_STORY",
-    target_id: storyId,
-  });
+    // Delete reactions first (foreign key constraint)
+    const { error: reactionsError } = await supabase.from("reactions").delete().eq("story_id", storyId);
+    if (reactionsError) return { success: false, error: "Failed to delete reactions: " + reactionsError.message };
 
-  revalidatePath("/feed");
+    // Delete the story
+    const { error } = await supabase.from("stories").delete().eq("id", storyId);
+    if (error) return { success: false, error: "Failed to delete story: " + error.message };
+
+    // Log audit (non-blocking)
+    await supabase.from("admin_audit_log").insert({
+      actor_id: adminUserId,
+      action: "DELETE_STORY",
+      target_id: storyId,
+    }).then(() => {});
+
+    revalidatePath("/feed");
+    revalidatePath("/explore");
+    return { success: true };
+  } catch (e: any) {
+    return { success: false, error: e.message || "Unknown error during admin delete" };
+  }
 }
 
 export async function acknowledgePostAction(storyId: string) {

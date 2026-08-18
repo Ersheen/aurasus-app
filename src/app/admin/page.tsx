@@ -54,23 +54,25 @@ export default function AdminPage() {
 
   const handleBroadcast = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setError("");
     const formData = new FormData(e.currentTarget);
-    try {
-      await createAdminPostAction(formData);
+    const result = await createAdminPostAction(formData);
+    if (result.success) {
       (e.target as HTMLFormElement).reset();
       await loadData();
-    } catch (err: any) {
-      setError(err.message || "Failed to broadcast");
+    } else {
+      setError(result.error || "Failed to broadcast");
     }
   };
 
   const handleDeleteStory = async (storyId: string) => {
     if (!confirm("Are you sure you want to delete this story?")) return;
-    try {
-      await adminDeleteStoryAction(storyId);
-      await loadData();
-    } catch (err: any) {
-      setError(err.message || "Failed to delete story");
+    setError("");
+    const result = await adminDeleteStoryAction(storyId);
+    if (result.success) {
+      setStories((prev) => prev.filter((s) => s.id !== storyId));
+    } else {
+      setError(result.error || "Failed to delete story");
     }
   };
 
