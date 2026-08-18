@@ -297,8 +297,9 @@ export async function toggleReactionAction(storyId: string, reactionType: string
   }
 
   const reactorHash = getAuthorHash(user.id);
+  const adminClient = getAdminClient();
 
-  const { data: existing } = await supabase
+  const { data: existing } = await adminClient
     .from("reactions")
     .select("id")
     .eq("story_id", storyId)
@@ -307,9 +308,9 @@ export async function toggleReactionAction(storyId: string, reactionType: string
     .single();
 
   if (existing) {
-    await supabase.from("reactions").delete().eq("id", existing.id);
+    await adminClient.from("reactions").delete().eq("id", existing.id);
   } else {
-    await supabase.from("reactions").insert({
+    await adminClient.from("reactions").insert({
       story_id: storyId,
       reactor_hash: reactorHash,
       reaction_type: reactionType,
@@ -489,9 +490,10 @@ export async function acknowledgePostAction(storyId: string) {
   if (!user) throw new Error("Must be authenticated.");
 
   const reactorHash = getAuthorHash(user.id);
+  const adminClient = getAdminClient();
 
   // Check if already acknowledged
-  const { data: existing } = await supabase
+  const { data: existing } = await adminClient
     .from("reactions")
     .select("id")
     .eq("story_id", storyId)
@@ -501,14 +503,16 @@ export async function acknowledgePostAction(storyId: string) {
 
   if (existing) {
     // Already acknowledged, remove it
-    await supabase.from("reactions").delete().eq("id", existing.id);
+    const { error } = await adminClient.from("reactions").delete().eq("id", existing.id);
+    if (error) throw new Error("Failed to remove acknowledgment: " + error.message);
   } else {
     // Add acknowledgment
-    await supabase.from("reactions").insert({
+    const { error } = await adminClient.from("reactions").insert({
       story_id: storyId,
       reactor_hash: reactorHash,
       reaction_type: "acknowledged",
     });
+    if (error) throw new Error("Failed to acknowledge: " + error.message);
   }
 
   revalidatePath("/feed");
