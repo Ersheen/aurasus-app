@@ -346,9 +346,10 @@ export async function createVoiceStoryAction(formData: FormData) {
   if (!audioFile || audioFile.size === 0) throw new Error("No audio data received.");
 
   const fileName = `${user.id}/${Date.now()}.webm`;
+  const fileBuffer = await audioFile.arrayBuffer();
   const { error: uploadError } = await supabase.storage
     .from("voice-stories")
-    .upload(fileName, audioFile, { contentType: audioFile.type || "audio/webm", upsert: false });
+    .upload(fileName, fileBuffer, { contentType: audioFile.type || "audio/webm", upsert: false });
 
   if (uploadError) throw new Error("Failed to upload audio: " + uploadError.message);
 
@@ -417,9 +418,13 @@ export async function createAdminPostAction(formData: FormData): Promise<{ succe
 
     if (imageFile && imageFile.size > 0) {
       const fileName = `${Date.now()}_${imageFile.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
+      const fileBuffer = await imageFile.arrayBuffer();
       const { error: uploadError } = await adminSupabase.storage
         .from("admin-uploads")
-        .upload(fileName, imageFile, { upsert: false });
+        .upload(fileName, fileBuffer, { 
+          contentType: imageFile.type,
+          upsert: false 
+        });
 
       if (uploadError) return { success: false, error: "Image upload failed: " + uploadError.message };
       const { data: urlData } = adminSupabase.storage.from("admin-uploads").getPublicUrl(fileName);
