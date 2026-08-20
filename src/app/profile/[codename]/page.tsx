@@ -99,7 +99,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
   const { data: scoreData } = await supabase
     .from("user_scores")
     .select("aura_score")
-    .eq("latest_alias", profile.codename)
+    .eq("latest_alias", `@${profile.codename}`)
     .single();
   const auraScore = scoreData?.aura_score || 0;
 
