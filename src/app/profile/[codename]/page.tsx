@@ -195,11 +195,11 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
             </div>
             <div className="flex flex-col items-center">
               <span className="text-2xl font-bold text-brand-purple">{followerCount || 0}</span>
-              <span className="text-xs uppercase text-on-surface-variant">Followers</span>
+              <span className="text-xs uppercase text-on-surface-variant">Stalkers</span>
             </div>
             <div className="flex flex-col items-center">
               <span className="text-2xl font-bold text-[#bcff00]">{followingCount || 0}</span>
-              <span className="text-xs uppercase text-on-surface-variant">Following</span>
+              <span className="text-xs uppercase text-on-surface-variant">Stalking</span>
             </div>
             <div className="flex flex-col items-center">
               <span className="text-2xl font-bold text-[#ffb4ab] neon-text-glow">{auraScore}</span>

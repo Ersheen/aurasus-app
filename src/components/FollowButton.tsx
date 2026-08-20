@@ -40,7 +40,7 @@ export default function FollowButton({ targetUserId, initialIsFollowing }: Follo
       `}
     >
       <span className="relative z-10">
-        {isFollowing ? (isHovering ? "Unfollow" : "Following") : "Follow"}
+        {isFollowing ? (isHovering ? "Unstalk" : "Stalking") : "Stalk"}
       </span>
     </button>
   );
