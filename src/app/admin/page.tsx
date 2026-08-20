@@ -152,6 +152,12 @@ export default function AdminPage() {
                     {story.content?.substring(0, 60)}
                     {story.content?.length > 60 ? "..." : ""}
                   </p>
+                  {story.image_url && (
+                    <div className="mt-2 text-brand-cyan text-xs flex items-center gap-1 opacity-70">
+                      <span className="material-symbols-outlined text-[14px]">image</span>
+                      Image attached
+                    </div>
+                  )}
                   <div className="flex justify-end pt-2">
                     <button
                       onClick={() => handleDeleteStory(story.id)}

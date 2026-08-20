@@ -53,6 +53,7 @@ export default function RealtimeFeed({
               RevealThreshold: newRow.reveal_threshold || 10,
               signalFlare: newRow.signal_flare || "none",
               isAdminPost: newRow.is_admin_post || false,
+              imageUrl: newRow.image_url || null,
             };
             return [newStory, ...current];
           });
