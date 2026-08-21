@@ -573,3 +573,29 @@ export async function getAllProfilesForAdmin(): Promise<{ data: any[]; error?: s
     return { data: [], error: e.message || "Failed to load profiles" };
   }
 }
+
+export async function addCommentAction(storyId: string, content: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Must be authenticated to comment.");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("codename, avatar_url")
+    .eq("user_id", user.id)
+    .single();
+
+  const authorId = profile ? `@${profile.codename}` : `@anon_${Math.random().toString(16).substring(2, 6)}`;
+  const authorHash = getAuthorHash(user.id);
+
+  const { error } = await supabase.from("comments").insert({
+    story_id: storyId,
+    author_id: authorId,
+    author_hash: authorHash,
+    author_avatar: profile?.avatar_url || null,
+    content: content.trim()
+  });
+
+  if (error) throw new Error(error.message);
+  revalidatePath("/");
+}

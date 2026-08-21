@@ -36,6 +36,14 @@ const AURA_COLORS: Record<AuraColor, { gradient: string; hex: string }> = {
   },
 };
 
+export interface Comment {
+  id: string;
+  author_id: string;
+  author_avatar?: string | null;
+  content: string;
+  created_at: string;
+}
+
 export interface Story {
   id: string;
   index: string;
@@ -56,6 +64,7 @@ export interface Story {
   signalFlare?: "none" | "warm" | "hot" | "supernova";
   isAdminPost?: boolean;
   imageUrl?: string | null;
+  comments?: Comment[];
 }
 
 export default function StoryCard({ story }: { story: Story }) {
@@ -287,11 +296,37 @@ export default function StoryCard({ story }: { story: Story }) {
               initialAcknowledged={story.reactions.some(r => r.type === 'acknowledged' && r.userReacted)} 
             />
           ) : (
-            <ReactionBar 
-              initialReactions={story.reactions} 
-              storyId={story.id} 
-              onReactionChange={setReactionCount}
-            />
+            <div className="flex flex-col w-full gap-4">
+              <ReactionBar 
+                initialReactions={story.reactions} 
+                storyId={story.id} 
+                onReactionChange={setReactionCount}
+              />
+              <div className="border-t border-white/5 pt-4 space-y-3">
+                {story.comments && story.comments.length > 0 && (
+                  <div className="space-y-2 max-h-32 overflow-y-auto custom-scrollbar pr-2">
+                    {story.comments.map(c => (
+                      <div key={c.id} className="flex gap-2 text-sm items-start">
+                        <span className="font-label-mono text-brand-cyan/80 shrink-0">{c.author_id}:</span>
+                        <span className="text-white/80 break-words flex-1 text-xs mt-[2px]">{c.content}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <form action={async (formData) => {
+                   const content = formData.get('content') as string;
+                   if (!content?.trim()) return;
+                   // Reset the form using a small hack since it's a client component using action
+                   const form = document.getElementById(`comment-form-${story.id}`) as HTMLFormElement;
+                   if (form) form.reset();
+                   const { addCommentAction } = await import("@/src/app/actions");
+                   await addCommentAction(story.id, content);
+                }} id={`comment-form-${story.id}`} className="flex gap-2 items-center">
+                   <input name="content" type="text" placeholder="Add a comment..." required className="flex-1 bg-black/30 border border-white/10 rounded-full px-4 py-1.5 text-xs outline-none focus:border-brand-cyan/50 transition-colors" />
+                   <button type="submit" className="text-[10px] uppercase font-bold tracking-widest text-brand-cyan px-3 py-1.5 hover:bg-brand-cyan/10 rounded-full transition-colors shrink-0 border border-brand-cyan/30">Send</button>
+                </form>
+              </div>
+            </div>
           )}
         </div>
       </div>

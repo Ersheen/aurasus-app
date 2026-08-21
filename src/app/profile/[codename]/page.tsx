@@ -86,6 +86,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
         reactions (
           reaction_type,
           reactor_hash
+        ),
+        comments (
+          id,
+          author_id,
+          content,
+          created_at
         )
       `)
       .eq("author_id", `@${profile.codename}`)
@@ -161,6 +167,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
         signalFlare: row.signal_flare || "none",
         isAdminPost: row.is_admin_post || false,
         imageUrl: row.image_url || null,
+        comments: row.comments || [],
       };
     });
 

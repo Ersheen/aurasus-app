@@ -54,6 +54,7 @@ export default function RealtimeFeed({
               signalFlare: newRow.signal_flare || "none",
               isAdminPost: newRow.is_admin_post || false,
               imageUrl: newRow.image_url || null,
+              comments: [],
             };
             return [newStory, ...current];
           });

@@ -51,6 +51,12 @@ export default async function FeedPage() {
       reactions (
         reaction_type,
         reactor_hash
+      ),
+      comments (
+        id,
+        author_id,
+        content,
+        created_at
       )
     `)
     .order("created_at", { ascending: false });
@@ -113,6 +119,7 @@ export default async function FeedPage() {
       signalFlare: row.signal_flare || "none",
       isAdminPost: row.is_admin_post || false,
       imageUrl: row.image_url || null,
+      comments: row.comments || [],
     };
   });
 
@@ -150,42 +157,41 @@ export default async function FeedPage() {
             </span>
           </h3>
           <ul className="space-y-sm">
-            {[
-              {
-                tag: "#ZeroDayDrop",
-                count: "10.2k",
-                color: "secondary-container",
-              },
-              {
-                tag: "#SealedLoFi",
-                count: "8.4k",
-                color: "tertiary-fixed",
-              },
-              {
-                tag: "#ServerFarmVibes",
-                count: "5.1k",
-                color: "primary-fixed",
-              },
-            ].map((trend, i) => (
-              <li
-                key={trend.tag}
-                className={`group flex cursor-pointer items-center gap-sm border-l-2 border-transparent p-sm transition-colors hover:border-${trend.color} hover:bg-surface-container-highest`}
-              >
-                <div
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-${trend.color} bg-${trend.color}/20 font-label-data text-label-data text-${trend.color}`}
-                >
-                  {i + 1}
-                </div>
-                <div
-                  className={`flex-1 truncate font-label-mono text-label-mono text-on-surface transition-colors group-hover:text-${trend.color}`}
-                >
-                  {trend.tag}
-                </div>
-                <div className="shrink-0 font-label-data text-label-data text-on-surface-variant">
-                  {trend.count}
-                </div>
-              </li>
-            ))}
+            {[...stories]
+              .sort((a, b) => {
+                const aReacts = a.reactions.reduce((sum, r) => sum + r.count, 0);
+                const bReacts = b.reactions.reduce((sum, r) => sum + r.count, 0);
+                return bReacts - aReacts;
+              })
+              .slice(0, 3)
+              .map((story, i) => {
+                const colors = ["secondary-container", "tertiary-fixed", "primary-fixed"];
+                const color = colors[i % colors.length];
+                const reactionCount = story.reactions.reduce((sum, r) => sum + r.count, 0);
+
+                return (
+                  <li
+                    key={story.id}
+                    className={`group flex cursor-pointer items-center gap-sm border-l-2 border-transparent p-sm transition-colors hover:border-${color} hover:bg-surface-container-highest`}
+                  >
+                    <div
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-${color} bg-${color}/20 font-label-data text-label-data text-${color}`}
+                    >
+                      {i + 1}
+                    </div>
+                    <div
+                      className={`flex-1 truncate font-label-mono text-label-mono text-on-surface transition-colors group-hover:text-${color}`}
+                      title={story.content || "Audio Broadcast"}
+                    >
+                      {story.content || "Audio Broadcast"}
+                    </div>
+                    <div className="shrink-0 font-label-data text-label-data text-on-surface-variant flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[14px]">favorite</span>
+                      {reactionCount}
+                    </div>
+                  </li>
+                );
+              })}
           </ul>
         </div>
 
