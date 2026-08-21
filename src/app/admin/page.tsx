@@ -186,7 +186,7 @@ export default function AdminPage() {
                     </span>
                   </div>
                   {profile.bio && (
-                    <p className="text-xs text-white/60 mt-1">{profile.bio}</p>
+                    <p className="text-xs text-white/60 mt-1 truncate">{profile.bio}</p>
                   )}
                 </div>
               ))}

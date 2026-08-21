@@ -75,9 +75,13 @@ export default function StoryCard({ story }: { story: Story }) {
     story.reactions.reduce((acc, r) => acc + r.count, 0)
   );
 
+  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  const [localComments, setLocalComments] = useState<Comment[]>(story.comments || []);
+
   useEffect(() => {
     setReactionCount(story.reactions.reduce((acc, r) => acc + r.count, 0));
-  }, [story.reactions]);
+    setLocalComments(story.comments || []);
+  }, [story.reactions, story.comments]);
 
   // Audio playback state
   const [isDeleting, setIsDeleting] = useState(false);
@@ -297,35 +301,61 @@ export default function StoryCard({ story }: { story: Story }) {
             />
           ) : (
             <div className="flex flex-col w-full gap-4">
-              <ReactionBar 
-                initialReactions={story.reactions} 
-                storyId={story.id} 
-                onReactionChange={setReactionCount}
-              />
-              <div className="border-t border-white/5 pt-4 space-y-3">
-                {story.comments && story.comments.length > 0 && (
-                  <div className="space-y-2 max-h-32 overflow-y-auto custom-scrollbar pr-2">
-                    {story.comments.map(c => (
-                      <div key={c.id} className="flex gap-2 text-sm items-start">
-                        <span className="font-label-mono text-brand-cyan/80 shrink-0">{c.author_id}:</span>
-                        <span className="text-white/80 break-words flex-1 text-xs mt-[2px]">{c.content}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <form action={async (formData) => {
-                   const content = formData.get('content') as string;
-                   if (!content?.trim()) return;
-                   // Reset the form using a small hack since it's a client component using action
-                   const form = document.getElementById(`comment-form-${story.id}`) as HTMLFormElement;
-                   if (form) form.reset();
-                   const { addCommentAction } = await import("@/src/app/actions");
-                   await addCommentAction(story.id, content);
-                }} id={`comment-form-${story.id}`} className="flex gap-2 items-center">
-                   <input name="content" type="text" placeholder="Add a comment..." required className="flex-1 bg-black/30 border border-white/10 rounded-full px-4 py-1.5 text-xs outline-none focus:border-brand-cyan/50 transition-colors" />
-                   <button type="submit" className="text-[10px] uppercase font-bold tracking-widest text-brand-cyan px-3 py-1.5 hover:bg-brand-cyan/10 rounded-full transition-colors shrink-0 border border-brand-cyan/30">Send</button>
-                </form>
+              <div className="flex items-center gap-4">
+                <div className="flex-1">
+                  <ReactionBar 
+                    initialReactions={story.reactions} 
+                    storyId={story.id} 
+                    onReactionChange={setReactionCount}
+                  />
+                </div>
+                <button 
+                  onClick={() => setIsCommentsOpen(!isCommentsOpen)}
+                  className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-full border transition-colors ${isCommentsOpen ? 'bg-brand-cyan/20 border-brand-cyan text-brand-cyan' : 'bg-transparent border-white/10 text-white/50 hover:text-white/80'}`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">chat_bubble</span>
+                  <span className="text-xs font-label-mono">{localComments.length}</span>
+                </button>
               </div>
+
+              {isCommentsOpen && (
+                <div className="border-t border-white/5 pt-4 space-y-3 animate-fade-in">
+                  {localComments.length > 0 && (
+                    <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar pr-2">
+                      {localComments.map(c => (
+                        <div key={c.id} className="flex gap-2 text-sm items-start">
+                          <span className="font-label-mono text-brand-cyan/80 shrink-0">{c.author_id}:</span>
+                          <span className="text-white/80 break-words flex-1 text-xs mt-[2px]">{c.content}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <form action={async (formData) => {
+                     const content = formData.get('content') as string;
+                     if (!content?.trim()) return;
+                     // Optimistic update
+                     const tempComment: Comment = {
+                       id: Date.now().toString(),
+                       author_id: '@you', // temporary placeholder
+                       content: content.trim(),
+                       created_at: new Date().toISOString()
+                     };
+                     setLocalComments(prev => [...prev, tempComment]);
+                     const form = document.getElementById(`comment-form-${story.id}`) as HTMLFormElement;
+                     if (form) form.reset();
+                     
+                     const { addCommentAction } = await import("@/src/app/actions");
+                     try {
+                       await addCommentAction(story.id, content);
+                     } catch (e) {
+                       setLocalComments(prev => prev.filter(c => c.id !== tempComment.id));
+                     }
+                  }} id={`comment-form-${story.id}`} className="flex gap-2 items-center">
+                     <input name="content" type="text" placeholder="Type a comment..." required className="flex-1 bg-black/30 border border-white/10 rounded-full px-4 py-1.5 text-xs outline-none focus:border-brand-cyan/50 transition-colors" />
+                     <button type="submit" className="text-[10px] uppercase font-bold tracking-widest text-brand-cyan px-3 py-1.5 hover:bg-brand-cyan/10 rounded-full transition-colors shrink-0 border border-brand-cyan/30">Send</button>
+                  </form>
+                </div>
+              )}
             </div>
           )}
         </div>
