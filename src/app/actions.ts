@@ -54,6 +54,10 @@ export async function createProfileAction(formData: FormData) {
   if (!/^[a-z0-9_]{3,20}$/.test(codename)) {
     throw new Error("Codename must be 3-20 chars, lowercase letters, numbers, underscores only.");
   }
+  
+  if (bio && bio.length > 60) {
+    throw new Error("Bio must be 60 characters or less.");
+  }
 
   const { error } = await supabase.from("profiles").insert({
     user_id: user.id,
@@ -75,6 +79,10 @@ export async function updateProfileAction(formData: FormData) {
 
   const bio = formData.get("bio") as string;
   const avatarUrl = formData.get("avatar_url") as string;
+  
+  if (bio && bio.length > 60) {
+    throw new Error("Bio must be 60 characters or less.");
+  }
 
   const updateData: Record<string, any> = { updated_at: new Date().toISOString() };
   if (bio !== null && bio !== undefined) updateData.bio = bio;

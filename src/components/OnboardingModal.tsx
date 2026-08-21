@@ -10,6 +10,7 @@ interface OnboardingModalProps {
 
 export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const [codename, setCodename] = useState("");
+  const [bio, setBio] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
@@ -26,7 +27,7 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
     try {
       const formData = new FormData();
       formData.append("codename", codename);
-      formData.append("bio", ""); // Empty bio
+      formData.append("bio", bio.trim());
       if (avatarUrl) formData.append("avatar_url", avatarUrl);
       await createProfileAction(formData);
       onComplete();
@@ -44,7 +45,7 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
         <div className="absolute inset-0 bg-gradient-to-br from-brand-cyan/10 to-transparent pointer-events-none" />
         
         <h2 className="font-headline-xl text-3xl font-bold text-center text-[#e5e2e1] neon-text-glow relative z-10">
-          Upload Avatar
+          Setup Profile
         </h2>
         
         <div className="flex flex-col gap-6 relative z-10">
@@ -55,6 +56,20 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
           />
           
           <div className="flex flex-col gap-2 mt-2">
+            <div className="relative">
+              <input
+                type="text"
+                value={bio}
+                onChange={(e) => setBio(e.target.value.slice(0, 60))}
+                maxLength={60}
+                placeholder="One-liner bio (optional)"
+                className="w-full bg-black/50 border border-white/10 rounded px-4 py-2 text-sm font-label-mono text-white outline-none focus:border-brand-cyan/50 transition-colors placeholder:text-white/30"
+              />
+              <span className="absolute right-2 top-2 text-xs font-label-data text-white/30">
+                {bio.length}/60
+              </span>
+            </div>
+
             {setupError && (
               <div className="text-error text-xs font-label-mono bg-error/10 p-2 rounded text-center">
                 {setupError}
