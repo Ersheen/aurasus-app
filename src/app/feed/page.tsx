@@ -170,25 +170,27 @@ export default async function FeedPage() {
                 const reactionCount = story.reactions.reduce((sum, r) => sum + r.count, 0);
 
                 return (
-                  <li
-                    key={story.id}
-                    className={`group flex cursor-pointer items-center gap-sm border-l-2 border-transparent p-sm transition-colors hover:border-${color} hover:bg-surface-container-highest`}
-                  >
-                    <div
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-${color} bg-${color}/20 font-label-data text-label-data text-${color}`}
+                  <li key={story.id}>
+                    <a
+                      href={`#story-${story.id}`}
+                      className={`group flex items-center gap-sm border-l-2 border-transparent p-sm transition-colors hover:border-${color} hover:bg-surface-container-highest`}
                     >
-                      {i + 1}
-                    </div>
-                    <div
-                      className={`flex-1 truncate font-label-mono text-label-mono text-on-surface transition-colors group-hover:text-${color}`}
-                      title={story.content || "Audio Broadcast"}
-                    >
-                      {story.content || "Audio Broadcast"}
-                    </div>
-                    <div className="shrink-0 font-label-data text-label-data text-on-surface-variant flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[14px]">favorite</span>
-                      {reactionCount}
-                    </div>
+                      <div
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-${color} bg-${color}/20 font-label-data text-label-data text-${color}`}
+                      >
+                        {i + 1}
+                      </div>
+                      <div
+                        className={`flex-1 truncate font-label-mono text-label-mono text-on-surface transition-colors group-hover:text-${color}`}
+                        title={story.content || "Audio Broadcast"}
+                      >
+                        {story.content || "Audio Broadcast"}
+                      </div>
+                      <div className="shrink-0 font-label-data text-label-data text-on-surface-variant flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[14px]">favorite</span>
+                        {reactionCount}
+                      </div>
+                    </a>
                   </li>
                 );
               })}

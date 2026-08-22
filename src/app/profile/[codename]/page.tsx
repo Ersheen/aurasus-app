@@ -192,7 +192,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
           <h1 className="font-headline-xl text-4xl font-bold mb-2 neon-text-glow">@{profile.codename}</h1>
           
           {profile.bio && (
-            <p className="font-body-md text-on-surface-variant max-w-lg mb-6 text-center mx-auto truncate px-4">{profile.bio}</p>
+            <p className="font-body-md text-on-surface-variant mb-6 text-center mx-auto whitespace-nowrap">{profile.bio}</p>
           )}
 
           <div className="flex gap-8 mb-8 font-label-mono">

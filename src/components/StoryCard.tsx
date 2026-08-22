@@ -140,7 +140,7 @@ export default function StoryCard({ story }: { story: Story }) {
 
   return (
     <SignalFlare flareLevel={story.signalFlare || "none"}>
-      <article className={`glass-card group relative p-md transition-colors duration-300 hover:bg-surface-container-low ${story.isPhantom && story.phantomExpiresAt ? getPhantomDecayClass(story.phantomExpiresAt) : ""} ${story.isAdminPost ? "border-l-4 border-[#00f0ff] shadow-[0_0_30px_rgba(0,240,255,0.3)]" : ""}`}>
+      <article id={`story-${story.id}`} className={`glass-card group relative p-md transition-colors duration-300 hover:bg-surface-container-low ${story.isPhantom && story.phantomExpiresAt ? getPhantomDecayClass(story.phantomExpiresAt) : ""} ${story.isAdminPost ? "border-l-4 border-[#00f0ff] shadow-[0_0_30px_rgba(0,240,255,0.3)]" : ""}`}>
         {/* Index Badge */}
         <div className="absolute -left-2 top-4 origin-left -rotate-90 transform font-label-data text-label-data text-on-surface-variant/30">
           {story.index}
