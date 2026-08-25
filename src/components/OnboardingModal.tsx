@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from "react";
 import AvatarUpload from "./AvatarUpload";
-import { createProfileAction, checkCodenameAvailability } from "@/src/app/actions";
+import { createProfileWithSeedAction, checkCodenameAvailability } from "@/src/app/actions";
 
 interface OnboardingModalProps {
   onComplete: () => void;
+  pendingSeedHash?: string | null;
 }
 
-export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
+export default function OnboardingModal({ onComplete, pendingSeedHash }: OnboardingModalProps) {
   const [codename, setCodename] = useState("");
   const [customName, setCustomName] = useState("");
   const [useCustomName, setUseCustomName] = useState(false);
@@ -20,12 +21,10 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const [setupError, setSetupError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Auto-generate a random codename when the modal mounts
     const randomHex = Math.floor(Math.random() * 16777215).toString(16);
     setCodename(`anon_${randomHex}`);
   }, []);
 
-  // Debounced name availability check
   useEffect(() => {
     if (!useCustomName || !customName.trim()) {
       setNameAvailable(null);
@@ -71,7 +70,8 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
       formData.append("codename", finalName);
       formData.append("bio", bio.trim());
       if (avatarUrl) formData.append("avatar_url", avatarUrl);
-      await createProfileAction(formData);
+      if (pendingSeedHash) formData.append("seed_hash", pendingSeedHash);
+      await createProfileWithSeedAction(formData);
       onComplete();
     } catch (error: any) {
       console.error(error);

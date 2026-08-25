@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useProfile } from "./AuthProvider";
+import { clearStoredSeed } from "@/src/lib/identity";
 
 const NAV_ITEMS = [
   { href: "/feed", label: "Feed", icon: "rss_feed" },
@@ -13,6 +14,14 @@ const NAV_ITEMS = [
 export default function TopBar() {
   const pathname = usePathname();
   const { profile } = useProfile();
+
+  const handleLogout = async () => {
+    clearStoredSeed();
+    const { createClient } = await import("@/src/lib/supabase/client");
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    window.location.href = "/";
+  };
 
   return (
     <header className="fixed top-0 z-50 w-full border-b border-outline-variant bg-surface/80 shadow-[0_0_15px_rgba(182,247,0,0.15)] backdrop-blur-md">
@@ -58,11 +67,7 @@ export default function TopBar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`font-label-mono text-label-mono uppercase transition-colors duration-200 active:scale-95 ${
-                  isActive
-                    ? "font-bold text-primary"
-                    : "text-on-surface-variant hover:text-primary"
-                }`}
+                className={`font-label-mono text-label-mono uppercase transition-colors duration-200 active:scale-95 ${isActive ? "font-bold text-primary" : "text-on-surface-variant hover:text-primary"}`}
               >
                 {item.label}
               </Link>
@@ -76,12 +81,7 @@ export default function TopBar() {
           {profile ? (
             <div className="flex items-center gap-md">
               <button
-                onClick={async () => {
-                  const { createClient } = await import('@/src/lib/supabase/client');
-                  const supabase = createClient();
-                  await supabase.auth.signOut();
-                  window.location.href = '/';
-                }}
+                onClick={handleLogout}
                 title="Disconnect"
                 className="cursor-pointer text-error/80 hover:text-error transition-colors"
               >

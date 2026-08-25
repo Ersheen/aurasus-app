@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useComposer } from "./ComposerProvider";
 import { useProfile } from "./AuthProvider";
 import ProfileCard from "./ProfileCard";
+import { clearStoredSeed } from "@/src/lib/identity";
 
 const NAV_ITEMS = [
   { href: "/feed", label: "Feed", icon: "rss_feed" },
@@ -21,6 +22,14 @@ export default function SideNav() {
     ...NAV_ITEMS,
     { href: profile ? `/profile/${profile.codename}` : "/profile", label: "Profile", icon: "person" }
   ];
+
+  const handleLogout = async () => {
+    clearStoredSeed();
+    const { createClient } = await import("@/src/lib/supabase/client");
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    window.location.href = "/";
+  };
 
   return (
     <aside className="fixed left-0 top-16 z-40 hidden h-[calc(100vh-4rem)] w-64 flex-col border-r border-outline-variant bg-surface-container-lowest py-lg lg:flex">
@@ -82,11 +91,7 @@ export default function SideNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-md px-md py-sm font-label-mono text-label-mono uppercase transition-all duration-200 hover:translate-x-1 hover:bg-surface-container-highest ${
-                isActive
-                  ? "border-r-2 border-primary bg-primary/5 text-primary"
-                  : "text-on-surface-variant hover:text-primary"
-              }`}
+              className={`flex items-center gap-md px-md py-sm font-label-mono text-label-mono uppercase transition-all duration-200 hover:translate-x-1 hover:bg-surface-container-highest ${isActive ? "border-r-2 border-primary bg-primary/5 text-primary" : "text-on-surface-variant hover:text-primary"}`}
             >
               <span
                 className="material-symbols-outlined"
@@ -119,12 +124,7 @@ export default function SideNav() {
           </div>
           {profile && (
             <button
-              onClick={async () => {
-                const { createClient } = await import('@/src/lib/supabase/client');
-                const supabase = createClient();
-                await supabase.auth.signOut();
-                window.location.href = '/';
-              }}
+              onClick={handleLogout}
               className="mt-2 flex items-center gap-2 font-label-mono text-label-mono text-error hover:text-error/80 transition-colors cursor-pointer w-full text-left"
             >
               <span className="material-symbols-outlined text-[14px]">logout</span>
