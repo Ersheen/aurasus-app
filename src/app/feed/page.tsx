@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { useState } from "react";
 import StoryCard, { Story, AuraColor } from "@/src/components/StoryCard";
 import ComposerTrigger from "@/src/components/ComposerTrigger";
 import RealtimeFeed from "@/src/components/RealtimeFeed";
-import { uploadAvatarAction } from "@/src/app/actions";
+import AvatarUploadSection from "@/src/components/AvatarUploadSection";
 import { getAuthorHash } from "@/src/lib/authUtils";
 import { createClient } from "@/src/lib/supabase/server";
 
@@ -21,64 +20,6 @@ function formatTimeAgo(dateString: string) {
   return `${diffInDays}d ago`;
 }
 
-function AvatarUploadSection({ avatarUrl, onUpload }: { avatarUrl: string | null; onUpload: (url: string) => void }) {
-  const [preview, setPreview] = useState<string | null>(null);
-
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      alert("Please select an image file");
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      alert("File too large (max 2MB)");
-      return;
-    }
-
-    // Preview
-    const objectUrl = URL.createObjectURL(file);
-    setPreview(objectUrl);
-
-    // Upload
-    const formData = new FormData();
-    formData.append("avatar", file);
-    try {
-      const url = await uploadAvatarAction(formData);
-      onUpload(url);
-      URL.revokeObjectURL(objectUrl);
-    } catch (err: any) {
-      alert(err.message || "Upload failed");
-      URL.revokeObjectURL(objectUrl);
-    }
-  };
-
-  return (
-    <div className="mb-md flex items-center gap-md p-md glass-card border-brand-cyan/20">
-      <div className="relative">
-        {preview ? (
-          <img src={preview} alt="Preview" className="h-16 w-16 rounded-full object-cover" />
-        ) : avatarUrl ? (
-          <img src={avatarUrl} alt="Avatar" className="h-16 w-16 rounded-full object-cover" />
-        ) : (
-          <div className="h-16 w-16 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-2xl font-headline-xl text-[#131313] font-bold">
-            Anon
-          </div>
-        )}
-        <label className="absolute bottom-0 right-0 cursor-pointer">
-          <span className="material-symbols-outlined text-primary bg-background px-2 rounded-full text-sm">camera_alt</span>
-          <input type="file" accept="image/*" onChange={handleFileSelect} className="sr-only" />
-        </label>
-      </div>
-      <div className="flex-1">
-        <p className="font-label-mono text-label-mono text-primary uppercase mb-1">Profile Picture</p>
-        <p className="font-label-data text-label-data text-on-surface-variant text-sm">Click to upload (max 2MB)</p>
-      </div>
-    </div>
-  );
-}
-
 export default async function FeedPage() {
   const supabase = await createClient();
 
@@ -87,7 +28,6 @@ export default async function FeedPage() {
   } = await supabase.auth.getUser();
   const authorHash = user ? getAuthorHash(user.id) : null;
 
-  // Fetch user profile for avatar
   let profileAvatar: string | null = null;
   if (user) {
     const { data: profile } = await supabase
@@ -98,7 +38,6 @@ export default async function FeedPage() {
     profileAvatar = profile?.avatar_url || null;
   }
 
-  // Fetch stories and their nested reactions
   const { data: dbStories } = await supabase
     .from("stories")
     .select(`
@@ -194,7 +133,6 @@ export default async function FeedPage() {
   });
 
   const handleAvatarUploaded = (url: string) => {
-    // Force page reload to show new avatar
     window.location.reload();
   };
 
