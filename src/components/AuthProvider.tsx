@@ -85,7 +85,6 @@ export default function AuthProvider({
     setProfile(null);
     setNeedsOnboarding(false);
     setPendingSeedHash(null);
-    window.location.href = "/";
   }, []);
 
   /** Try to restore identity from stored seed */
@@ -102,23 +101,26 @@ export default function AuthProvider({
         setUser(signInResult.user);
         const hasProfile = await fetchProfile(signInResult.user.id);
         if (!hasProfile) {
-          setPendingSeedHash(seedHash);
-          setNeedsOnboarding(true);
+          const { linkAnonymousUserToProfileAction } = await import("@/src/app/actions");
+          await linkAnonymousUserToProfileAction(result.profile.id, signInResult.user.id);
+          await fetchProfile(signInResult.user.id);
         }
+        setNeedsOnboarding(false);
         return true;
       }
     }
     return false;
   }, [fetchProfile]);
 
-  // Initialize auth
+  // Initialize auth - SEED is the ONLY source of truth
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
+    let isCancelled = false;
 
     const initAuth = async () => {
       if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
         console.error("Missing Supabase Environment Variables!");
-        setIsReady(true);
+        if (!isCancelled) setIsReady(true);
         return;
       }
 
@@ -126,88 +128,75 @@ export default function AuthProvider({
         const supabase = createClient();
         
         const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+          if (isCancelled) return;
           const currentUser = session?.user || null;
           setUser(currentUser);
           
           if (currentUser) {
             const hasProfile = await fetchProfile(currentUser.id);
-            // Only set needsOnboarding if profile exists for this user
-            // If anonymous with no profile AND no stored seed, DON'T onboard yet
             const storedSeed = getStoredSeed();
-            if (!hasProfile && currentUser.is_anonymous && !storedSeed) {
-              setNeedsOnboarding(false);
+            if (!hasProfile && currentUser.is_anonymous && storedSeed) {
+              setNeedsOnboarding(true);
             } else {
               setNeedsOnboarding(!hasProfile);
             }
           } else {
-            // SIGNED_OUT or no session
             setProfile(null);
             setNeedsOnboarding(false);
             setPendingSeedHash(null);
           }
-          setIsReady(true);
+          if (!isCancelled) setIsReady(true);
         });
 
         const { data: { session } } = await supabase.auth.getSession();
         const currentUser = session?.user || null;
-        setUser(currentUser);
+        
+        if (isCancelled) return;
 
-        if (currentUser && !currentUser.is_anonymous) {
-          // Google user - check profile
-          const hasProfile = await fetchProfile(currentUser.id);
-          setNeedsOnboarding(!hasProfile);
-        } else if (!currentUser) {
-          // No session - check for stored seed
-          const storedSeed = getStoredSeed();
-          if (storedSeed) {
-            await tryRestoreSeedIdentity(storedSeed);
-          } else {
-            // No session, no seed = fresh visitor
-            setNeedsOnboarding(false);
-            setPendingSeedHash(null);
-          }
-        } else {
-          // Anonymous user session exists - check if we have a seed or profile
-          const storedSeed = getStoredSeed();
-          const hasProfile = await fetchProfile(currentUser.id);
-          
-          if (!hasProfile && !storedSeed) {
-            // Anonymous user with no profile AND no stored seed = fresh/returning without seed
-            // Sign them out and show AuthGate
+        // THE SEED IS THE ONLY SOURCE OF TRUTH
+        const storedSeed = getStoredSeed();
+
+        if (storedSeed) {
+          // We have a seed - try to restore identity
+          const restored = await tryRestoreSeedIdentity(storedSeed);
+          if (!restored) {
+            clearStoredSeed();
             await supabase.auth.signOut();
             setUser(null);
             setNeedsOnboarding(false);
             setPendingSeedHash(null);
-          } else if (hasProfile) {
-            // Has profile, all good
-            setNeedsOnboarding(false);
-          } else {
-            // Has seed but no profile yet (shouldn't happen normally)
-            setPendingSeedHash(hashSeed(storedSeed!));
-            setNeedsOnboarding(true);
           }
+        } else {
+          // NO SEED = No identity. Force clean state.
+          if (currentUser && currentUser.is_anonymous) {
+            await supabase.auth.signOut();
+          }
+          setUser(null);
+          setNeedsOnboarding(false);
+          setPendingSeedHash(null);
         }
         
-        setIsReady(true);
+        if (!isCancelled) {
+          setIsReady(true);
+        }
         clearTimeout(timeoutId);
 
-        return () => subscription.unsubscribe();
+        return () => { subscription.unsubscribe(); };
       } catch (error) {
         console.error("Auth initialization failed:", error);
-        setIsReady(true);
+        if (!isCancelled) setIsReady(true);
       }
     };
 
-    timeoutId = setTimeout(() => { if (!isReady) setIsReady(true); }, 5000);
+    timeoutId = setTimeout(() => { if (!isReady && !isCancelled) setIsReady(true); }, 5000);
     initAuth();
-    return () => clearTimeout(timeoutId);
+    return () => { isCancelled = true; clearTimeout(timeoutId); };
   }, []);
 
   /** Anonymous sign-in with seed persistence */
   const handleAnonymousSignIn = async () => {
     const supabase = createClient();
     
-    // Check existing seed or generate new
     let seed = getStoredSeed();
     if (!seed) {
       seed = generateSeedPhrase();
@@ -216,21 +205,19 @@ export default function AuthProvider({
 
     const seedHash = hashSeed(seed);
     
-    // Check if profile exists for this seed
     const { lookupProfileBySeedHash } = await import("@/src/app/actions");
     const result = await lookupProfileBySeedHash(seedHash);
 
     if (result.profile) {
-      // Profile exists - sign in and link
       const { data: signInData } = await supabase.auth.signInAnonymously();
       if (signInData?.user) {
         const { linkAnonymousUserToProfileAction } = await import("@/src/app/actions");
         await linkAnonymousUserToProfileAction(result.profile.id, signInData.user.id);
         setUser(signInData.user);
         await fetchProfile(signInData.user.id);
+        setNeedsOnboarding(false);
       }
     } else {
-      // No profile - new anonymous user
       const { data: signInData } = await supabase.auth.signInAnonymously();
       if (signInData?.user) {
         setUser(signInData.user);
@@ -247,18 +234,6 @@ export default function AuthProvider({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     });
-  };
-
-  /** Logout: ONLY clear session, KEEP seed for identity persistence */
-  const handleLogout = async () => {
-    // Don't clear seed - keep it so user can log back into same identity
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    setUser(null);
-    setProfile(null);
-    setNeedsOnboarding(false);
-    setPendingSeedHash(null);
-    window.location.href = "/";
   };
 
   if (!isReady) {
