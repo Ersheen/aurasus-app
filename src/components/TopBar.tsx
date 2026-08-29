@@ -12,14 +12,7 @@ const NAV_ITEMS = [
 
 export default function TopBar() {
   const pathname = usePathname();
-  const { profile, isGoogleLinked } = useProfile();
-
-  const handleLogout = async () => {
-    const { createClient } = await import("@/src/lib/supabase/client");
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    window.location.href = "/";
-  };
+  const { profile, forgetIdentity, isGoogleLinked } = useProfile();
 
   return (
     <header className="fixed top-0 z-50 w-full border-b border-outline-variant bg-surface/80 shadow-[0_0_15px_rgba(182,247,0,0.15)] backdrop-blur-md">
@@ -82,8 +75,8 @@ export default function TopBar() {
                 <span className="text-[10px] font-label-mono text-on-surface-variant/50 uppercase">Guest</span>
               )}
               <button
-                onClick={handleLogout}
-                title="Disconnect"
+                onClick={forgetIdentity}
+                title="Forget Identity (Fresh Start)"
                 className="cursor-pointer text-error/80 hover:text-error transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px]">logout</span>

@@ -20,6 +20,7 @@ interface ProfileContextType {
   } | null;
   isGoogleLinked: boolean;
   refreshProfile: () => Promise<void>;
+  forgetIdentity: () => Promise<void>;
 }
 
 const ProfileContext = createContext<ProfileContextType | null>(null);
@@ -74,6 +75,18 @@ export default function AuthProvider({
       await fetchProfile(user.id);
     }
   }, [user, fetchProfile]);
+
+  /** Forget identity completely - clear seed AND sign out */
+  const forgetIdentity = useCallback(async () => {
+    clearStoredSeed();
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    setUser(null);
+    setProfile(null);
+    setNeedsOnboarding(false);
+    setPendingSeedHash(null);
+    window.location.href = "/";
+  }, []);
 
   /** Try to restore identity from stored seed */
   const tryRestoreSeedIdentity = useCallback(async (seed: string) => {
@@ -236,9 +249,9 @@ export default function AuthProvider({
     });
   };
 
-  /** Logout: clear seed + session */
+  /** Logout: ONLY clear session, KEEP seed for identity persistence */
   const handleLogout = async () => {
-    clearStoredSeed();
+    // Don't clear seed - keep it so user can log back into same identity
     const supabase = createClient();
     await supabase.auth.signOut();
     setUser(null);
@@ -275,7 +288,7 @@ export default function AuthProvider({
     }
     
     return (
-      <ProfileContext.Provider value={{ profile, isGoogleLinked: !user.is_anonymous, refreshProfile }}>
+      <ProfileContext.Provider value={{ profile, isGoogleLinked: !user.is_anonymous, refreshProfile, forgetIdentity }}>
         {children}
       </ProfileContext.Provider>
     );
