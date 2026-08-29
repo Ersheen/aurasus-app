@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import RecoverIdentityModal from "./RecoverIdentityModal";
+import { getStoredSeed } from "@/src/lib/identity";
 
 interface AuthGateProps {
   onAnonymousSignIn: () => void;
@@ -10,10 +11,15 @@ interface AuthGateProps {
 
 export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGateProps) {
   const [showRecover, setShowRecover] = useState(false);
+  const [hasStoredSeed, setHasStoredSeed] = useState(false);
+
+  useEffect(() => {
+    const seed = getStoredSeed();
+    setHasStoredSeed(!!seed);
+  }, []);
 
   return (
     <>
-      {/* Recover Identity Modal */}
       {showRecover && <RecoverIdentityModal onClose={() => setShowRecover(false)} />}
 
       <style dangerouslySetInnerHTML={{ __html: `
@@ -93,7 +99,6 @@ export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGate
       `}} />
       
       <div className="aurasus-login-overlay">
-        {/* Decorative background grid */}
         <div style={{
           pointerEvents: 'none',
           position: 'absolute',
@@ -102,8 +107,6 @@ export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGate
           backgroundImage: 'linear-gradient(rgba(188,255,0,1) 1px, transparent 1px), linear-gradient(90deg, rgba(188,255,0,1) 1px, transparent 1px)',
           backgroundSize: '40px 40px',
         }} />
-
-        {/* Decorative gradient blobs */}
         <div style={{
           pointerEvents: 'none',
           position: 'absolute',
@@ -127,9 +130,7 @@ export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGate
           filter: 'blur(100px)',
         }} />
 
-        {/* Login Card */}
         <div className="aurasus-login-card">
-          {/* Title */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', textAlign: 'center' }}>
             <h1 style={{
               fontFamily: '"Space Grotesk", sans-serif',
@@ -156,31 +157,31 @@ export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGate
             </p>
           </div>
 
-          {/* Identity Seed Status */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '8px 14px',
-            borderRadius: '999px',
-            background: 'rgba(0,240,255,0.08)',
-            border: '1px solid rgba(0,240,255,0.2)',
-          }}>
-            <span className="material-symbols-outlined" style={{ fontSize: '14px', color: '#00f0ff' }}>
-              key
-            </span>
-            <span style={{
-              fontFamily: '"Space Mono", monospace',
-              fontSize: '10px',
-              color: '#00f0ff',
-              letterSpacing: '0.05em',
-              textTransform: 'uppercase',
+          {hasStoredSeed && (
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '8px 14px',
+              borderRadius: '999px',
+              background: 'rgba(0,240,255,0.08)',
+              border: '1px solid rgba(0,240,255,0.2)',
             }}>
-              Anonymous Identity Seed Active
-            </span>
-          </div>
+              <span className="material-symbols-outlined" style={{ fontSize: '14px', color: '#00f0ff' }}>
+                key
+              </span>
+              <span style={{
+                fontFamily: '"Space Mono", monospace',
+                fontSize: '10px',
+                color: '#00f0ff',
+                letterSpacing: '0.05em',
+                textTransform: 'uppercase',
+              }}>
+                Anonymous Identity Seed Active
+              </span>
+            </div>
+          )}
 
-          {/* Buttons */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', boxSizing: 'border-box' }}>
             <button
               onClick={onAnonymousSignIn}
@@ -227,15 +228,13 @@ export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGate
             </button>
           </div>
 
-          {/* Recover Identity Link */}
           <button
             onClick={() => setShowRecover(true)}
             className="aurasus-recover-btn"
           >
-            &#x1F511; Recover Identity (Seed Phrase)
+            {hasStoredSeed ? "Change Identity (Enter Seed)" : "Recover Identity (Seed Phrase)"}
           </button>
 
-          {/* Footer */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span className="material-symbols-outlined" style={{ fontSize: '14px', color: '#9fd800' }}>
               shield
