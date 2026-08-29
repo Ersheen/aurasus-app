@@ -36,7 +36,6 @@ export default function RecoverIdentityModal({ onClose }: RecoverIdentityModalPr
     try {
       const seedHash = hashSeed(seedInput.toLowerCase().trim());
       
-      // Lookup profile by seed hash
       const { lookupProfileBySeedHash } = await import("@/src/app/actions");
       const result = await lookupProfileBySeedHash(seedHash);
 
@@ -46,18 +45,18 @@ export default function RecoverIdentityModal({ onClose }: RecoverIdentityModalPr
         return;
       }
 
-      // Store the seed for future logins
       storeSeed(seedInput.toLowerCase().trim());
 
       setStep("success");
       
-      // Reload the page to pick up the stored seed
       setTimeout(() => {
         window.location.reload();
       }, 1500);
     } catch (err: any) {
+      console.error("Recovery error:", err);
       setStep("error");
-      setErrorMessage(err.message || "Recovery failed. Try again.");
+      // Show actual error for debugging
+      setErrorMessage(err.message || err.toString() || "Recovery failed. Check console for details.");
     }
   };
 
@@ -86,7 +85,6 @@ export default function RecoverIdentityModal({ onClose }: RecoverIdentityModalPr
           padding: '32px',
         }}
       >
-        {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <h2 style={{
             fontFamily: '"Space Grotesk", sans-serif',
@@ -125,7 +123,6 @@ export default function RecoverIdentityModal({ onClose }: RecoverIdentityModalPr
           Words should be separated by spaces.
         </p>
 
-        {/* Seed Phrase Input */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{
             display: 'flex',
@@ -210,7 +207,6 @@ export default function RecoverIdentityModal({ onClose }: RecoverIdentityModalPr
             )}
           </div>
 
-          {/* Progress bar */}
           <div style={{
             width: '100%',
             height: '2px',
@@ -228,7 +224,6 @@ export default function RecoverIdentityModal({ onClose }: RecoverIdentityModalPr
           </div>
         </div>
 
-        {/* Error */}
         {errorMessage && (
           <div style={{
             padding: '10px 14px',
@@ -243,7 +238,6 @@ export default function RecoverIdentityModal({ onClose }: RecoverIdentityModalPr
           </div>
         )}
 
-        {/* Success */}
         {step === "success" && (
           <div style={{
             padding: '10px 14px',
@@ -259,7 +253,6 @@ export default function RecoverIdentityModal({ onClose }: RecoverIdentityModalPr
           </div>
         )}
 
-        {/* Actions */}
         <div style={{ display: 'flex', gap: '12px' }}>
           <button
             onClick={onClose}
