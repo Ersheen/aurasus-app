@@ -16,8 +16,9 @@ interface ProfileContextType {
     auraDominant: string;
     auraSpectrum: Record<string, number>;
     userId: string;
-    googleEmail?: string | null;
+    googleEmail: string | null;
   } | null;
+  isGoogleLinked: boolean;
   refreshProfile: () => Promise<void>;
 }
 
@@ -236,9 +237,10 @@ export default function AuthProvider({
     });
   };
 
-  /** Logout: clear seed + session */
+  /** Logout: clear session only, preserve seed so anon account can be recovered */
   const handleLogout = async () => {
-    clearStoredSeed();
+    // DO NOT CLEAR SEED so anonymous accounts persist on this device
+    // clearStoredSeed();
     const supabase = createClient();
     await supabase.auth.signOut();
     setUser(null);
@@ -276,7 +278,11 @@ export default function AuthProvider({
     
     // Pass handleLogout via the context
     return (
-      <ProfileContext.Provider value={{ profile, refreshProfile }}>
+      <ProfileContext.Provider value={{ 
+        profile, 
+        isGoogleLinked: user.app_metadata?.providers?.includes("google") || false,
+        refreshProfile 
+      }}>
         {children}
       </ProfileContext.Provider>
     );
