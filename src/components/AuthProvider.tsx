@@ -120,8 +120,10 @@ export default function AuthProvider({
             const hasProfile = await fetchProfile(currentUser.id);
             setNeedsOnboarding(!hasProfile);
           } else {
+            // SIGNED_OUT or no session
             setProfile(null);
             setNeedsOnboarding(false);
+            setPendingSeedHash(null);
           }
           setIsReady(true);
         });
@@ -139,9 +141,13 @@ export default function AuthProvider({
           const storedSeed = getStoredSeed();
           if (storedSeed) {
             await tryRestoreSeedIdentity(storedSeed);
+          } else {
+            // No session, no seed = fresh visitor
+            setNeedsOnboarding(false);
+            setPendingSeedHash(null);
           }
         } else {
-          // Anonymous user session
+          // Anonymous user session exists
           const hasProfile = await fetchProfile(currentUser.id);
           setNeedsOnboarding(!hasProfile);
         }
@@ -215,6 +221,7 @@ export default function AuthProvider({
     setUser(null);
     setProfile(null);
     setNeedsOnboarding(false);
+    setPendingSeedHash(null);
     window.location.href = "/";
   };
 
