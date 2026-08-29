@@ -2,14 +2,13 @@
 
 import { useState, useEffect } from "react";
 import AvatarUpload from "./AvatarUpload";
-import { createProfileWithSeedAction, checkCodenameAvailability } from "@/src/app/actions";
+import { createProfileAction, checkCodenameAvailability } from "@/src/app/actions";
 
 interface OnboardingModalProps {
   onComplete: () => void;
-  pendingSeedHash?: string | null;
 }
 
-export default function OnboardingModal({ onComplete, pendingSeedHash }: OnboardingModalProps) {
+export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const [codename, setCodename] = useState("");
   const [customName, setCustomName] = useState("");
   const [useCustomName, setUseCustomName] = useState(false);
@@ -25,6 +24,7 @@ export default function OnboardingModal({ onComplete, pendingSeedHash }: Onboard
     setCodename(`anon_${randomHex}`);
   }, []);
 
+  // Debounced name availability check
   useEffect(() => {
     if (!useCustomName || !customName.trim()) {
       setNameAvailable(null);
@@ -70,12 +70,7 @@ export default function OnboardingModal({ onComplete, pendingSeedHash }: Onboard
       formData.append("codename", finalName);
       formData.append("bio", bio.trim());
       if (avatarUrl) formData.append("avatar_url", avatarUrl);
-      if (pendingSeedHash) formData.append("seed_hash", pendingSeedHash);
-      const result = await createProfileWithSeedAction(formData);
-      if (result && !result.success) {
-        setSetupError(result.error || "Failed to create profile. Try again.");
-        return;
-      }
+      await createProfileAction(formData);
       onComplete();
     } catch (error: any) {
       console.error(error);

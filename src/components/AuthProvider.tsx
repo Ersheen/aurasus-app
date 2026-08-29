@@ -4,8 +4,6 @@ import { useEffect, useState, createContext, useContext, useCallback } from "rea
 import { createClient } from "@/src/lib/supabase/client";
 import { User } from "@supabase/supabase-js";
 import OnboardingModal from "./OnboardingModal";
-import AuthGate from "./AuthGate";
-import { getStoredSeed, storeSeed, clearStoredSeed, hashSeed, generateSeedPhrase } from "@/src/lib/identity";
 
 interface ProfileContextType {
   profile: {
@@ -16,7 +14,6 @@ interface ProfileContextType {
     auraDominant: string;
     auraSpectrum: Record<string, number>;
     userId: string;
-    googleEmail: string | null;
   } | null;
   isGoogleLinked: boolean;
   refreshProfile: () => Promise<void>;
@@ -41,7 +38,6 @@ export default function AuthProvider({
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<ProfileContextType["profile"] | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
-  const [pendingSeedHash, setPendingSeedHash] = useState<string | null>(null);
 
   const fetchProfile = useCallback(async (userId: string) => {
     const supabase = createClient();
@@ -64,7 +60,6 @@ export default function AuthProvider({
       auraDominant: data.aura_dominant,
       auraSpectrum: data.aura_spectrum || {},
       userId: data.user_id,
-      googleEmail: data.google_email || null,
     });
     return true;
   }, []);
@@ -74,39 +69,6 @@ export default function AuthProvider({
       await fetchProfile(user.id);
     }
   }, [user, fetchProfile]);
-
-  /** Try to restore a previously-stored seed-based anonymous identity */
-  const tryRestoreSeedIdentity = useCallback(async (seed: string) => {
-    const seedHash = hashSeed(seed);
-    // Lookup profile by seed_hash using server action
-    const { lookupProfileBySeedHash } = await import("@/src/app/actions");
-    const result = await lookupProfileBySeedHash(seedHash);
-    
-    if (result.profile) {
-      // This seed has a profile — sign in anonymously and set user_id
-      const supabase = createClient();
-      const { data: signInResult } = await supabase.auth.signInAnonymously();
-      
-      if (signInResult?.user) {
-        setUser(signInResult.user);
-        setPendingSeedHash(null);
-        
-        // Now check if the Supabase user matches the profile's user_id
-        const hasProfile = await fetchProfile(signInResult.user.id);
-        if (!hasProfile) {
-          // The profile exists but was created under a different anonymous user.
-          // Update the profile's user_id to the new anonymous user.
-          // We need the admin client for this.
-          const adminSupabase = createClient();
-          // Actually, use the server action for this
-          // For now, just trigger onboarding with the seed info
-          setNeedsOnboarding(true);
-        }
-        return true;
-      }
-    }
-    return false;
-  }, [fetchProfile]);
 
   // Initialize auth
   useEffect(() => {
@@ -142,26 +104,7 @@ export default function AuthProvider({
         const currentUser = session?.user || null;
         setUser(currentUser);
 
-        if (currentUser && !currentUser.is_anonymous) {
-          // Google-authenticated user — check if they have a profile
-          const hasProfile = await fetchProfile(currentUser.id);
-          setNeedsOnboarding(!hasProfile);
-        } else if (!currentUser) {
-          // No session — check for stored seed
-          const storedSeed = getStoredSeed();
-          if (storedSeed) {
-            // Try to restore the seed-based identity
-            const restored = await tryRestoreSeedIdentity(storedSeed);
-            if (restored) {
-              // Seed identity restored, profile check happened in the callback
-            } else {
-              // Seed exists but no profile yet — user is brand new
-              // Generate a seed if they don't have one
-              // Actually they DO have one, but no profile. Show AuthGate/onboarding.
-            }
-          }
-        } else {
-          // Anonymous user (from Supabase signInAnonymously)
+        if (currentUser) {
           const hasProfile = await fetchProfile(currentUser.id);
           setNeedsOnboarding(!hasProfile);
         }
@@ -186,47 +129,7 @@ export default function AuthProvider({
     return () => clearTimeout(timeoutId);
   }, []);
 
-  /** Entry: anonymous sign-in with seed persistence */
-  const handleAnonymousSignIn = async () => {
-    const supabase = createClient();
-    
-    // Check if we already have a stored seed
-    let seed = getStoredSeed();
-    if (!seed) {
-      seed = generateSeedPhrase();
-      storeSeed(seed);
-    }
-
-    const seedHash = hashSeed(seed);
-    
-    // Try to find existing profile with this seed hash
-    const { lookupProfileBySeedHash } = await import("@/src/app/actions");
-    const result = await lookupProfileBySeedHash(seedHash);
-
-    if (result.profile) {
-      // Profile exists for this seed — sign in and link
-      const { data: signInData } = await supabase.auth.signInAnonymously();
-      if (signInData?.user) {
-        // Profile exists under a different user_id. We need to update the profile's user_id
-        // to this new anonymous user so the RLS/blind queries work.
-        // Use the admin client server action for this.
-        const { linkAnonymousUserToProfileAction } = await import("@/src/app/actions");
-        await linkAnonymousUserToProfileAction(result.profile.id, signInData.user.id);
-        setUser(signInData.user);
-        await fetchProfile(signInData.user.id);
-      }
-    } else {
-      // No profile yet — new anonymous user
-      const { data: signInData } = await supabase.auth.signInAnonymously();
-      if (signInData?.user) {
-        setUser(signInData.user);
-        setPendingSeedHash(seedHash);
-        setNeedsOnboarding(true);
-      }
-    }
-  };
-
-  /** Entry: Google sign-in */
+  /** Google sign-in */
   const handleGoogleSignIn = async () => {
     const supabase = createClient();
     await supabase.auth.signInWithOAuth({
@@ -237,16 +140,14 @@ export default function AuthProvider({
     });
   };
 
-  /** Logout: clear session only, preserve seed so anon account can be recovered */
-  const handleLogout = async () => {
-    // DO NOT CLEAR SEED so anonymous accounts persist on this device
-    // clearStoredSeed();
+  /** Anonymous sign-in (guest mode) */
+  const handleAnonymousSignIn = async () => {
     const supabase = createClient();
-    await supabase.auth.signOut();
-    setUser(null);
-    setProfile(null);
-    setNeedsOnboarding(false);
-    window.location.href = "/";
+    const { data } = await supabase.auth.signInAnonymously();
+    if (data?.user) {
+      setUser(data.user);
+      setNeedsOnboarding(true);
+    }
   };
 
   if (!isReady) {
@@ -267,7 +168,6 @@ export default function AuthProvider({
     if (needsOnboarding) {
       return (
         <OnboardingModal
-          pendingSeedHash={pendingSeedHash}
           onComplete={() => {
             setNeedsOnboarding(false);
             refreshProfile();
@@ -276,11 +176,10 @@ export default function AuthProvider({
       );
     }
     
-    // Pass handleLogout via the context
     return (
       <ProfileContext.Provider value={{ 
         profile, 
-        isGoogleLinked: user.app_metadata?.providers?.includes("google") || false,
+        isGoogleLinked: !user.is_anonymous,
         refreshProfile 
       }}>
         {children}
@@ -288,12 +187,201 @@ export default function AuthProvider({
     );
   }
 
-  // Not authenticated — show the new AuthGate
+  // Not authenticated — show login screen
   return (
-    <AuthGate
-      onAnonymousSignIn={handleAnonymousSignIn}
-      onGoogleSignIn={handleGoogleSignIn}
-    />
+    <>
+      <style dangerouslySetInnerHTML={{ __html: `
+        .aurasus-login-overlay {
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          right: 0 !important;
+          bottom: 0 !important;
+          width: 100vw !important;
+          height: 100vh !important;
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          justify-content: center !important;
+          background: #131313 !important;
+          padding: 16px !important;
+          overflow: auto !important;
+          box-sizing: border-box !important;
+          z-index: 99999 !important;
+        }
+        .aurasus-login-card {
+          position: relative !important;
+          z-index: 10 !important;
+          display: flex !important;
+          width: calc(100vw - 32px) !important;
+          max-width: 420px !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          gap: 28px !important;
+          border-radius: 16px !important;
+          border: 1px solid rgba(66,73,51,0.3) !important;
+          background: rgba(19,19,19,0.6) !important;
+          backdrop-filter: blur(24px) !important;
+          -webkit-backdrop-filter: blur(24px) !important;
+          padding: 32px 24px !important;
+          box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5) !important;
+          box-sizing: border-box !important;
+        }
+        .aurasus-login-btn {
+          display: flex !important;
+          width: 100% !important;
+          align-items: center !important;
+          justify-content: center !important;
+          gap: 10px !important;
+          border-radius: 9999px !important;
+          padding: 14px 20px !important;
+          cursor: pointer !important;
+          font-family: "Space Grotesk", sans-serif !important;
+          font-size: 14px !important;
+          font-weight: 600 !important;
+          box-sizing: border-box !important;
+          white-space: nowrap !important;
+          transition: all 0.2s ease !important;
+        }
+        .aurasus-login-btn:hover {
+          transform: translateY(-1px);
+        }
+        .aurasus-login-btn:active {
+          transform: translateY(0);
+        }
+      `}} />
+      
+      <div className="aurasus-login-overlay">
+        {/* Background grid */}
+        <div style={{
+          pointerEvents: 'none',
+          position: 'absolute',
+          inset: 0,
+          opacity: 0.03,
+          backgroundImage: 'linear-gradient(rgba(188,255,0,1) 1px, transparent 1px), linear-gradient(90deg, rgba(188,255,0,1) 1px, transparent 1px)',
+          backgroundSize: '40px 40px',
+        }} />
+
+        {/* Gradient blobs */}
+        <div style={{
+          pointerEvents: 'none',
+          position: 'absolute',
+          left: '10%',
+          top: '20%',
+          width: '500px',
+          height: '500px',
+          borderRadius: '50%',
+          background: 'rgba(0,240,255,0.15)',
+          filter: 'blur(100px)',
+        }} />
+        <div style={{
+          pointerEvents: 'none',
+          position: 'absolute',
+          right: '10%',
+          bottom: '20%',
+          width: '400px',
+          height: '400px',
+          borderRadius: '50%',
+          background: 'rgba(207,92,255,0.15)',
+          filter: 'blur(100px)',
+        }} />
+
+        {/* Login Card */}
+        <div className="aurasus-login-card">
+          {/* Title */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', textAlign: 'center' }}>
+            <h1 style={{
+              fontFamily: '"Space Grotesk", sans-serif',
+              fontSize: '32px',
+              fontWeight: 700,
+              fontStyle: 'italic',
+              textTransform: 'uppercase',
+              letterSpacing: '-0.05em',
+              color: '#ffffff',
+              textShadow: '0 0 20px rgba(188,255,0,0.4)',
+              margin: 0,
+            }}>
+              AURASUS
+            </h1>
+            <p style={{
+              fontFamily: '"Inter", sans-serif',
+              fontSize: '14px',
+              lineHeight: '1.6',
+              color: '#c2caad',
+              margin: 0,
+            }}>
+              Sealed anonymous feed.<br />
+              Your identity is protected, your voice is heard.
+            </p>
+          </div>
+
+          {/* Buttons */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', boxSizing: 'border-box' }}>
+            <button
+              onClick={handleGoogleSignIn}
+              className="aurasus-login-btn"
+              style={{ background: '#bcff00', color: '#131313', border: 'none' }}
+            >
+              <svg style={{ width: '20px', height: '20px', flexShrink: 0 }} viewBox="0 0 24 24">
+                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+              </svg>
+              Continue with Google
+            </button>
+
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              width: '100%',
+            }}>
+              <div style={{ flex: 1, height: '1px', background: 'rgba(66,73,51,0.3)' }} />
+              <span style={{
+                fontFamily: '"Space Mono", monospace',
+                fontSize: '9px',
+                textTransform: 'uppercase',
+                letterSpacing: '0.1em',
+                color: 'rgba(194,202,173,0.4)',
+              }}>
+                or
+              </span>
+              <div style={{ flex: 1, height: '1px', background: 'rgba(66,73,51,0.3)' }} />
+            </div>
+
+            <button
+              onClick={handleAnonymousSignIn}
+              className="aurasus-login-btn"
+              style={{ background: '#2a2a2a', border: 'none', color: '#e5e2e1' }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>
+                visibility_off
+              </span>
+              Enter as Guest
+            </button>
+          </div>
+
+          {/* Footer */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span className="material-symbols-outlined" style={{ fontSize: '14px', color: '#9fd800' }}>
+                shield
+              </span>
+              <span style={{
+                fontFamily: '"Space Mono", monospace',
+                fontSize: '10px',
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                color: 'rgba(194,202,173,0.7)',
+              }}>
+                Google = permanent account. Guest = this session only.
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
