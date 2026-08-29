@@ -71,7 +71,11 @@ export default function OnboardingModal({ onComplete, pendingSeedHash }: Onboard
       formData.append("bio", bio.trim());
       if (avatarUrl) formData.append("avatar_url", avatarUrl);
       if (pendingSeedHash) formData.append("seed_hash", pendingSeedHash);
-      await createProfileWithSeedAction(formData);
+      const result = await createProfileWithSeedAction(formData);
+      if (result && !result.success) {
+        setSetupError(result.error || "Failed to create profile. Try again.");
+        return;
+      }
       onComplete();
     } catch (error: any) {
       console.error(error);

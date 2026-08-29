@@ -32,8 +32,8 @@ function getAdminClient() {
 // ============================================
 
 export async function checkCodenameAvailability(codename: string) {
-  const supabase = await createClient();
-  const { data } = await supabase
+  const adminClient = getAdminClient();
+  const { data } = await adminClient
     .from("profiles")
     .select("id")
     .eq("codename", codename.toLowerCase())
@@ -97,36 +97,41 @@ export async function lookupProfileBySeedHash(seedHash: string) {
  * Called during onboarding when user chose anonymous with a seed.
  */
 export async function createProfileWithSeedAction(formData: FormData) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { success: false, error: "Not authenticated" };
 
-  const codename = (formData.get("codename") as string).toLowerCase().trim();
-  const bio = (formData.get("bio") as string) || "";
-  const avatarUrl = formData.get("avatar_url") as string || null;
-  const seedHash = formData.get("seed_hash") as string || null;
+    const codename = (formData.get("codename") as string).toLowerCase().trim();
+    const bio = (formData.get("bio") as string) || "";
+    const avatarUrl = formData.get("avatar_url") as string || null;
+    const seedHash = formData.get("seed_hash") as string || null;
 
-  if (!/^[a-z0-9_]{3,20}$/.test(codename)) {
-    throw new Error("Codename must be 3-20 chars, lowercase letters, numbers, underscores only.");
-  }
-  
-  if (bio && bio.length > 60) {
-    throw new Error("Bio must be 60 characters or less.");
-  }
+    if (!/^[a-z0-9_]{3,20}$/.test(codename)) {
+      return { success: false, error: "Codename must be 3-20 chars, lowercase letters, numbers, underscores only." };
+    }
+    
+    if (bio && bio.length > 60) {
+      return { success: false, error: "Bio must be 60 characters or less." };
+    }
 
-  const insertData: any = {
-    user_id: user.id,
-    codename,
-    bio,
-    avatar_url: avatarUrl,
-  };
-  if (seedHash) insertData.seed_hash = seedHash;
+    const insertData: any = {
+      user_id: user.id,
+      codename,
+      bio,
+      avatar_url: avatarUrl,
+    };
+    if (seedHash) insertData.seed_hash = seedHash;
 
-  const { error } = await supabase.from("profiles").insert(insertData);
+    const { error } = await supabase.from("profiles").insert(insertData);
 
-  if (error) {
-    if (error.code === "23505") throw new Error("Codename already taken!");
-    throw new Error(error.message);
+    if (error) {
+      if (error.code === "23505") return { success: false, error: "Codename already taken!" };
+      return { success: false, error: error.message };
+    }
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err.message || "An unexpected error occurred." };
   }
 }
 
