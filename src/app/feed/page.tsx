@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { useState } from "react";
 import StoryCard, { Story, AuraColor } from "@/src/components/StoryCard";
 import ComposerTrigger from "@/src/components/ComposerTrigger";
 import RealtimeFeed from "@/src/components/RealtimeFeed";
+import { uploadAvatarAction } from "@/src/app/actions";
 import { getAuthorHash } from "@/src/lib/authUtils";
 import { createClient } from "@/src/lib/supabase/server";
 
@@ -19,6 +21,64 @@ function formatTimeAgo(dateString: string) {
   return `${diffInDays}d ago`;
 }
 
+function AvatarUploadSection({ avatarUrl, onUpload }: { avatarUrl: string | null; onUpload: (url: string) => void }) {
+  const [preview, setPreview] = useState<string | null>(null);
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Please select an image file");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      alert("File too large (max 2MB)");
+      return;
+    }
+
+    // Preview
+    const objectUrl = URL.createObjectURL(file);
+    setPreview(objectUrl);
+
+    // Upload
+    const formData = new FormData();
+    formData.append("avatar", file);
+    try {
+      const url = await uploadAvatarAction(formData);
+      onUpload(url);
+      URL.revokeObjectURL(objectUrl);
+    } catch (err: any) {
+      alert(err.message || "Upload failed");
+      URL.revokeObjectURL(objectUrl);
+    }
+  };
+
+  return (
+    <div className="mb-md flex items-center gap-md p-md glass-card border-brand-cyan/20">
+      <div className="relative">
+        {preview ? (
+          <img src={preview} alt="Preview" className="h-16 w-16 rounded-full object-cover" />
+        ) : avatarUrl ? (
+          <img src={avatarUrl} alt="Avatar" className="h-16 w-16 rounded-full object-cover" />
+        ) : (
+          <div className="h-16 w-16 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-2xl font-headline-xl text-[#131313] font-bold">
+            Anon
+          </div>
+        )}
+        <label className="absolute bottom-0 right-0 cursor-pointer">
+          <span className="material-symbols-outlined text-primary bg-background px-2 rounded-full text-sm">camera_alt</span>
+          <input type="file" accept="image/*" onChange={handleFileSelect} className="sr-only" />
+        </label>
+      </div>
+      <div className="flex-1">
+        <p className="font-label-mono text-label-mono text-primary uppercase mb-1">Profile Picture</p>
+        <p className="font-label-data text-label-data text-on-surface-variant text-sm">Click to upload (max 2MB)</p>
+      </div>
+    </div>
+  );
+}
+
 export default async function FeedPage() {
   const supabase = await createClient();
 
@@ -26,6 +86,17 @@ export default async function FeedPage() {
     data: { user },
   } = await supabase.auth.getUser();
   const authorHash = user ? getAuthorHash(user.id) : null;
+
+  // Fetch user profile for avatar
+  let profileAvatar: string | null = null;
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("avatar_url")
+      .eq("user_id", user.id)
+      .single();
+    profileAvatar = profile?.avatar_url || null;
+  }
 
   // Fetch stories and their nested reactions
   const { data: dbStories } = await supabase
@@ -69,7 +140,6 @@ export default async function FeedPage() {
       return true;
     })
     .map((row: any, i: number) => {
-    // Group reactions by type
     const reactionCounts: Record<string, { count: number; userReacted: boolean }> = {};
     const ALL_REACTION_TYPES = ["based", "emotional_damage", "vibes", "l", "w", "sus", "acknowledged"];
 
@@ -123,14 +193,16 @@ export default async function FeedPage() {
     };
   });
 
+  const handleAvatarUploaded = (url: string) => {
+    // Force page reload to show new avatar
+    window.location.reload();
+  };
+
   return (
     <div className="relative mx-auto flex w-full max-w-7xl gap-lg px-md py-lg">
-      {/* Scanline Effect */}
       <div className="scanline-bar hidden lg:block" />
 
-      {/* Main Feed Column */}
       <div className="mx-auto w-full max-w-2xl">
-        {/* Header */}
         <div className="mb-lg">
           <h1 className="font-headline-xl text-headline-lg-mobile font-bold tracking-tighter text-primary uppercase md:text-headline-xl">
             Feed
@@ -140,14 +212,13 @@ export default async function FeedPage() {
           </p>
         </div>
 
-        {/* Inline Composer */}
+        {user && <AvatarUploadSection avatarUrl={profileAvatar} onUpload={handleAvatarUploaded} />}
+
         <ComposerTrigger />
 
-        {/* Feed Items */}
         <RealtimeFeed initialStories={stories} currentSessionHash={authorHash} />
       </div>
 
-      {/* Trending Sidebar (Desktop XL) */}
       <aside className="sticky top-24 hidden h-fit w-72 space-y-md xl:block">
         <div className="glass-card p-md">
           <h3 className="mb-sm flex items-center justify-between border-b border-outline-variant/50 pb-sm font-label-mono text-label-mono uppercase text-on-surface">
@@ -175,15 +246,10 @@ export default async function FeedPage() {
                       href={`#story-${story.id}`}
                       className={`group flex items-center gap-sm border-l-2 border-transparent p-sm transition-colors hover:border-${color} hover:bg-surface-container-highest`}
                     >
-                      <div
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-${color} bg-${color}/20 font-label-data text-label-data text-${color}`}
-                      >
+                      <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-${color} bg-${color}/20 font-label-data text-label-data text-${color}`}>
                         {i + 1}
                       </div>
-                      <div
-                        className={`flex-1 truncate font-label-mono text-label-mono text-on-surface transition-colors group-hover:text-${color}`}
-                        title={story.content || "Audio Broadcast"}
-                      >
+                      <div className={`flex-1 truncate font-label-mono text-label-mono text-on-surface transition-colors group-hover:text-${color}`} title={story.content || "Audio Broadcast"}>
                         {story.content || "Audio Broadcast"}
                       </div>
                       <div className="shrink-0 font-label-data text-label-data text-on-surface-variant flex items-center gap-1">
@@ -197,7 +263,6 @@ export default async function FeedPage() {
           </ul>
         </div>
 
-        {/* System Status */}
         <div className="p-sm text-center font-label-data text-label-data text-on-surface-variant/50">
           System Active // Node 042 // SecLevel: Max
         </div>

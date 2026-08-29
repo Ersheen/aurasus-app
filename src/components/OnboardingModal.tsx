@@ -2,14 +2,13 @@
 
 import { useState, useEffect } from "react";
 import AvatarUpload from "./AvatarUpload";
-import { createProfileWithSeedAction, checkCodenameAvailability } from "@/src/app/actions";
+import { createProfileAction, checkCodenameAvailability } from "@/src/app/actions";
 
 interface OnboardingModalProps {
   onComplete: () => void;
-  pendingSeedHash?: string | null;
 }
 
-export default function OnboardingModal({ onComplete, pendingSeedHash }: OnboardingModalProps) {
+export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const [codename, setCodename] = useState("");
   const [customName, setCustomName] = useState("");
   const [useCustomName, setUseCustomName] = useState(false);
@@ -70,8 +69,7 @@ export default function OnboardingModal({ onComplete, pendingSeedHash }: Onboard
       formData.append("codename", finalName);
       formData.append("bio", bio.trim());
       if (avatarUrl) formData.append("avatar_url", avatarUrl);
-      if (pendingSeedHash) formData.append("seed_hash", pendingSeedHash);
-      await createProfileWithSeedAction(formData);
+      await createProfileAction(formData);
       onComplete();
     } catch (error: any) {
       console.error(error);
@@ -97,7 +95,6 @@ export default function OnboardingModal({ onComplete, pendingSeedHash }: Onboard
             onUpload={(url) => setAvatarUrl(url)} 
           />
           
-          {/* Name Selection */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3">
               <button
@@ -150,7 +147,6 @@ export default function OnboardingModal({ onComplete, pendingSeedHash }: Onboard
             )}
           </div>
 
-          {/* Bio */}
           <div className="relative">
             <input
               type="text"

@@ -73,67 +73,8 @@ export async function createProfileAction(formData: FormData) {
 }
 
 // ============================================
-// Identity Actions (Seed + Google Linking)
+// Profile Actions (continued)
 // ============================================
-
-/** 
- * Look up a profile by its seed_hash.
- * Used when a user returns with the same seed phrase (same device or recovery).
- */
-export async function lookupProfileBySeedHash(seedHash: string) {
-  const adminClient = getAdminClient();
-  const { data, error } = await adminClient
-    .from("profiles")
-    .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, user_id")
-    .eq("seed_hash", seedHash)
-    .single();
-  
-  if (error || !data) return { profile: null };
-  return { profile: data };
-}
-
-/**
- * Create a new profile with a seed_hash attached.
- * Called during onboarding when user chose anonymous with a seed.
- */
-export async function createProfileWithSeedAction(formData: FormData) {
-  try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: "Not authenticated" };
-
-    const codename = (formData.get("codename") as string).toLowerCase().trim();
-    const bio = (formData.get("bio") as string) || "";
-    const avatarUrl = formData.get("avatar_url") as string || null;
-    const seedHash = formData.get("seed_hash") as string || null;
-
-    if (!/^[a-z0-9_]{3,20}$/.test(codename)) {
-      return { success: false, error: "Codename must be 3-20 chars, lowercase letters, numbers, underscores only." };
-    }
-    
-    if (bio && bio.length > 60) {
-      return { success: false, error: "Bio must be 60 characters or less." };
-    }
-
-    const insertData: any = {
-      user_id: user.id,
-      codename,
-      bio,
-      avatar_url: avatarUrl,
-    };
-    if (seedHash) insertData.seed_hash = seedHash;
-
-    const { error } = await supabase.from("profiles").insert(insertData);
-
-    if (error) {
-      if (error.code === "23505") return { success: false, error: "Codename already taken!" };
-      return { success: false, error: error.message };
-    }
-    return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message || "An unexpected error occurred." };
-  }
-}
 
 /**
  * Link a Google email to the currently authenticated user's profile.
@@ -173,60 +114,6 @@ export async function linkGoogleToProfileAction(googleEmail: string) {
   revalidatePath("/");
   return { success: true };
 }
-
-/**
- * Unlink Google from the current profile.
- */
-export async function unlinkGoogleFromProfileAction() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
-
-  const { error } = await supabase
-    .from("profiles")
-    .update({ google_email: null, updated_at: new Date().toISOString() })
-    .eq("user_id", user.id);
-
-  if (error) throw new Error("Failed to unlink Google: " + error.message);
-  
-  revalidatePath("/");
-  return { success: true };
-}
-
-/**
- * Look up a profile by linked Google email.
- */
-export async function lookupProfileByGoogleEmail(googleEmail: string) {
-  const adminClient = getAdminClient();
-  const { data, error } = await adminClient
-    .from("profiles")
-    .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, user_id")
-    .eq("google_email", googleEmail)
-    .single();
-
-  if (error || !data) return { profile: null };
-  return { profile: data };
-}
-
-/**
- * Link an anonymous Supabase user to an existing profile.
- * Used when a seed phrase matches an existing profile but the
- * Supabase auth user is new (e.g. new anonymous session).
- */
-export async function linkAnonymousUserToProfileAction(profileId: string, newUserId: string) {
-  const adminClient = getAdminClient();
-  const { error } = await adminClient
-    .from("profiles")
-    .update({ user_id: newUserId, updated_at: new Date().toISOString() })
-    .eq("id", profileId);
-
-  if (error) throw new Error("Failed to link profile to user session: " + error.message);
-  return { success: true };
-}
-
-// ============================================
-// Profile Actions (continued)
-// ============================================
 
 export async function updateProfileAction(formData: FormData) {
   const supabase = await createClient();

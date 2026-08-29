@@ -23,7 +23,9 @@ export async function GET(request: Request) {
                 cookieStore.set(name, value, options)
               );
             } catch {
-              // Cookie setting may fail in Server Components
+              // The `setAll` method was called from a Server Component.
+              // This can be ignored if you have middleware refreshing
+              // user sessions.
             }
           },
         },
@@ -33,6 +35,7 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     
     if (!error) {
+      // Check if user has profile, if not they'll hit onboarding on next page load
       return NextResponse.redirect(`${origin}${next}`);
     }
 
