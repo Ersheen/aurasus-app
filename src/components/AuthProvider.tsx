@@ -118,7 +118,14 @@ export default function AuthProvider({
           
           if (currentUser) {
             const hasProfile = await fetchProfile(currentUser.id);
-            setNeedsOnboarding(!hasProfile);
+            // Only set needsOnboarding if profile exists for this user
+            // If anonymous with no profile AND no stored seed, DON'T onboard yet
+            const storedSeed = getStoredSeed();
+            if (!hasProfile && currentUser.is_anonymous && !storedSeed) {
+              setNeedsOnboarding(false);
+            } else {
+              setNeedsOnboarding(!hasProfile);
+            }
           } else {
             // SIGNED_OUT or no session
             setProfile(null);
@@ -147,9 +154,25 @@ export default function AuthProvider({
             setPendingSeedHash(null);
           }
         } else {
-          // Anonymous user session exists
+          // Anonymous user session exists - check if we have a seed or profile
+          const storedSeed = getStoredSeed();
           const hasProfile = await fetchProfile(currentUser.id);
-          setNeedsOnboarding(!hasProfile);
+          
+          if (!hasProfile && !storedSeed) {
+            // Anonymous user with no profile AND no stored seed = fresh/returning without seed
+            // Sign them out and show AuthGate
+            await supabase.auth.signOut();
+            setUser(null);
+            setNeedsOnboarding(false);
+            setPendingSeedHash(null);
+          } else if (hasProfile) {
+            // Has profile, all good
+            setNeedsOnboarding(false);
+          } else {
+            // Has seed but no profile yet (shouldn't happen normally)
+            setPendingSeedHash(hashSeed(storedSeed!));
+            setNeedsOnboarding(true);
+          }
         }
         
         setIsReady(true);
