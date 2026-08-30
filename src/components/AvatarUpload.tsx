@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { createClient } from "@/src/lib/supabase/client";
+import { uploadAvatarAction } from "@/src/app/actions";
 
 interface AvatarUploadProps {
   currentAvatarUrl: string | null;
@@ -38,33 +38,12 @@ export default function AvatarUpload({ currentAvatarUrl, codename, onUpload }: A
     setIsUploading(true);
     setUploadErrorMsg(null);
     try {
-      const supabase = createClient();
-      
-      // Get current user
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) {
-        throw new Error("Not authenticated. Please refresh and try again.");
-      }
-      
-      // Upload directly from the browser
-      const ext = file.name.split(".").pop() || "png";
-      const fileName = `${user.id}/avatar.${ext}`;
-      
-      const { error: uploadError } = await supabase.storage
-        .from("avatars")
-        .upload(fileName, file, { contentType: file.type, upsert: true });
-
-      if (uploadError) {
-        throw new Error("Upload failed: " + uploadError.message);
-      }
-
-      const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(fileName);
-      
-      if (!urlData?.publicUrl) {
-        throw new Error("Could not get public URL for uploaded file.");
-      }
-
-      onUpload(urlData.publicUrl);
+      // Use the same server action as the feed page upload
+      // This uses the admin client to bypass RLS
+      const formData = new FormData();
+      formData.append("avatar", file);
+      const url = await uploadAvatarAction(formData);
+      onUpload(url);
     } catch (error: any) {
       console.error("Upload failed", error);
       setUploadErrorMsg(error.message || "Failed to upload avatar");

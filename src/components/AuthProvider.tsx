@@ -2,6 +2,7 @@
 
 import { useEffect, useState, createContext, useContext, useCallback } from "react";
 import { createClient } from "@/src/lib/supabase/client";
+import { migrateAnonymousDataAction } from "@/src/app/actions";
 import { User } from "@supabase/supabase-js";
 import OnboardingModal from "./OnboardingModal";
 import AuthGate from "./AuthGate";
@@ -113,29 +114,20 @@ export default function AuthProvider({
   const connectGoogle = useCallback(async () => {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (user && user.is_anonymous) {
-      // Link Google identity to the existing anonymous account.
-      // This merges them under one user ID so all data persists.
-      const { error } = await supabase.auth.linkIdentity({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
-        },
-      });
-      if (error) {
-        console.error("linkIdentity error:", error);
-        throw new Error("Could not connect Google account: " + error.message);
-      }
-    } else {
-      // Non-anonymous user or fresh sign-in
-      await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
-        },
-      });
+    if (user) {
+      // Save current user ID so we can migrate data after Google sign-in.
+      // linkIdentity is disabled on this Supabase project, so we do a full
+      // signInWithOAuth and migrate the anonymous data afterward.
+      localStorage.setItem("aurasus_migrate_from", user.id);
+      localStorage.setItem("aurasus_migrate_codename", profile?.codename || "");
     }
-  }, []);
+    await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+  }, [profile]);
 
   const handleAnonymousSignIn = useCallback(async () => {
     const supabase = createClient();
@@ -220,14 +212,22 @@ export default function AuthProvider({
 
           if (user) {
             const anon = user.is_anonymous || false;
-            // For FUTURE auth events (token refresh, re-login), just sync state.
-            // The initAuth cleanup already handles stale anonymous sessions.
-            // We must NOT sign out here because fetchProfile can fail due to
-            // RLS column restrictions and would create an infinite auth loop.
             setUser(user);
             setIsAnonymous(anon);
-            // Only set needsOnboarding on fresh sign-in events
+
             if (event === "SIGNED_IN") {
+              // Check if there's anonymous data to migrate (from Link Google flow)
+              const oldUserId = localStorage.getItem("aurasus_migrate_from");
+              if (oldUserId && !anon && oldUserId !== user.id) {
+                try {
+                  await migrateAnonymousDataAction(oldUserId);
+                  localStorage.removeItem("aurasus_migrate_from");
+                  localStorage.removeItem("aurasus_migrate_codename");
+                } catch (err) {
+                  console.error("Migration failed:", err);
+                }
+              }
+
               const hasProfile = await fetchProfile(user.id);
               setNeedsOnboarding(!hasProfile);
             }

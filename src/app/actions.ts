@@ -170,17 +170,21 @@ export async function uploadAvatarAction(formData: FormData) {
   const ext = file.name.split(".").pop() || "png";
   const fileName = `${user.id}/avatar.${ext}`;
 
-  const { error: uploadError } = await supabase.storage
+  // Use admin client for storage upload to bypass any RLS issues
+  const adminClient = getAdminClient();
+
+  // Convert File to ArrayBuffer for admin client upload
+  const fileBuffer = await file.arrayBuffer();
+
+  const { error: uploadError } = await adminClient.storage
     .from("avatars")
-    .upload(fileName, file, { contentType: file.type, upsert: true });
+    .upload(fileName, fileBuffer, { contentType: file.type, upsert: true });
 
   if (uploadError) throw new Error("Upload failed: " + uploadError.message);
 
-  const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(fileName);
+  const { data: urlData } = adminClient.storage.from("avatars").getPublicUrl(fileName);
   
   // Update profile with new avatar URL using admin client
-  // because user_id is REVOKE'd from anon/authenticated roles
-  const adminClient = getAdminClient();
   const { error: updateError } = await adminClient
     .from("profiles")
     .update({ avatar_url: urlData.publicUrl, updated_at: new Date().toISOString() })
@@ -188,8 +192,6 @@ export async function uploadAvatarAction(formData: FormData) {
 
   if (updateError) throw new Error("Failed to update profile: " + updateError.message);
 
-  // Note: NOT calling revalidatePath here to avoid server-side re-render crashes.
-  // The client handles the UI update with the returned URL.
   return urlData.publicUrl;
 }
 
@@ -669,4 +671,80 @@ export async function addCommentAction(storyId: string, content: string) {
 
   if (error) throw new Error(error.message);
   revalidatePath("/");
+}
+
+// ============================================
+// Anonymous → Google Account Migration
+// ============================================
+
+export async function migrateAnonymousDataAction(oldUserId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+  if (user.is_anonymous) throw new Error("New user is still anonymous");
+
+  const admin = getAdminClient();
+
+  // 1. Get the old anonymous profile
+  const { data: oldProfile } = await admin
+    .from("profiles")
+    .select("id, codename, bio, avatar_url, aura_dominant, aura_spectrum")
+    .eq("user_id", oldUserId)
+    .single();
+
+  if (!oldProfile) {
+    // No old profile to migrate — new Google user signs up fresh
+    return { migrated: false };
+  }
+
+  // 2. Check if the Google user already has a profile
+  const { data: existingProfile } = await admin
+    .from("profiles")
+    .select("id")
+    .eq("user_id", user.id)
+    .single();
+
+  const newHash = getAuthorHash(user.id);
+  const oldHash = getAuthorHash(oldUserId);
+
+  if (existingProfile) {
+    // Google user already has a profile — merge stories into it
+    await admin
+      .from("stories")
+      .update({
+        author_id: `@${oldProfile.codename}`,
+        author_hash: newHash,
+      })
+      .eq("author_hash", oldHash);
+
+    await admin
+      .from("reactions")
+      .update({ reactor_hash: newHash })
+      .eq("reactor_hash", oldHash);
+
+    // Delete the old anonymous profile
+    await admin.from("profiles").delete().eq("user_id", oldUserId);
+
+    return { migrated: true, codename: oldProfile.codename };
+  }
+
+  // 3. Google user has no profile — transfer the old profile
+  await admin
+    .from("profiles")
+    .update({ user_id: user.id, updated_at: new Date().toISOString() })
+    .eq("user_id", oldUserId);
+
+  // Update stories author_hash
+  await admin
+    .from("stories")
+    .update({ author_hash: newHash })
+    .eq("author_hash", oldHash);
+
+  // Update reactions reactor_hash
+  await admin
+    .from("reactions")
+    .update({ reactor_hash: newHash })
+    .eq("reactor_hash", oldHash);
+
+  return { migrated: true, codename: oldProfile.codename };
 }
