@@ -23,9 +23,13 @@ function formatTimeAgo(dateString: string) {
 export default async function FeedPage() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user: { id: string } | null = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data?.user;
+  } catch (err) {
+    console.error("[feed] getUser error:", err);
+  }
   const authorHash = user ? getAuthorHash(user.id) : null;
 
   // Use admin client for profiles query because user_id is REVOKE'd from
@@ -43,37 +47,46 @@ export default async function FeedPage() {
         .eq("user_id", user.id)
         .single();
       profileAvatar = profile?.avatar_url || null;
-    } catch {
-      // Profile may not exist yet — not critical for feed rendering
+    } catch (err) {
+      console.error("[feed] profile lookup error:", err);
     }
   }
 
-  const { data: dbStories } = await supabase
-    .from("stories")
-    .select(`
-      id,
-      author_id,
-      aura_color,
-      type,
-      content,
-      duration,
-      created_at,
-      author_hash,
-      author_avatar,
-      author_aura_dominant,
-      is_phantom,
-      phantom_expires_at,
-      is_sealed,
-      reveal_threshold,
-      signal_flare,
-      is_admin_post,
-      image_url,
-      reactions (
-        reaction_type,
-        reactor_hash
-      )
-    `)
-    .order("created_at", { ascending: false });
+  let dbStories: any[] = [];
+  try {
+    const result = await supabase
+      .from("stories")
+      .select(`
+        id,
+        author_id,
+        aura_color,
+        type,
+        content,
+        duration,
+        created_at,
+        author_hash,
+        author_avatar,
+        author_aura_dominant,
+        is_phantom,
+        phantom_expires_at,
+        is_sealed,
+        reveal_threshold,
+        signal_flare,
+        is_admin_post,
+        image_url,
+        reactions (
+          reaction_type,
+          reactor_hash
+        )
+      `)
+      .order("created_at", { ascending: false });
+    dbStories = result.data || [];
+    if (result.error) {
+      console.error("[feed] stories query error:", result.error);
+    }
+  } catch (err) {
+    console.error("[feed] stories fetch error:", err);
+  }
 
   const stories: Story[] = (dbStories || [])
     .filter((row: any) => {

@@ -5,7 +5,7 @@ import AvatarUpload from "./AvatarUpload";
 import { createProfileAction, checkCodenameAvailability } from "@/src/app/actions";
 
 interface OnboardingModalProps {
-  onComplete: () => void;
+  onComplete: (profile?: any) => void;
 }
 
 export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
@@ -69,8 +69,8 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
       formData.append("codename", finalName);
       formData.append("bio", bio.trim());
       if (avatarUrl) formData.append("avatar_url", avatarUrl);
-      await createProfileAction(formData);
-      onComplete();
+      const newProfile = await createProfileAction(formData);
+      onComplete(newProfile);
     } catch (error: any) {
       console.error(error);
       setSetupError(error.message || "Failed to create profile. Try again.");

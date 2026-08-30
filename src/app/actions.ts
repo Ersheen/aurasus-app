@@ -59,7 +59,10 @@ export async function createProfileAction(formData: FormData) {
     throw new Error("Bio must be 60 characters or less.");
   }
 
-  const { error } = await supabase.from("profiles").insert({
+  // Use admin client because user_id is RLS-revoked for insert by
+  // anon/authenticated roles in some configurations.
+  const adminClientInsert = getAdminClient();
+  const { error } = await adminClientInsert.from("profiles").insert({
     user_id: user.id,
     codename,
     bio,
@@ -70,6 +73,15 @@ export async function createProfileAction(formData: FormData) {
     if (error.code === "23505") throw new Error("Codename already taken!");
     throw new Error(error.message);
   }
+
+  // Return the newly created profile so the client doesn't need to re-fetch
+  const { data: newProfile } = await adminClientInsert
+    .from("profiles")
+    .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, user_id")
+    .eq("user_id", user.id)
+    .single();
+
+  return newProfile || null;
 }
 
 // ============================================

@@ -46,39 +46,39 @@ export default function AuthProvider({
 
   const fetchProfile = useCallback(async (userId: string) => {
     const supabase = createClient();
-    // Only select columns that definitely exist in the base migration
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, user_id, google_email")
-      .eq("user_id", userId)
-      .single();
+
+    // Use the Security Definer RPC to bypass RLS column REVOKE on user_id.
+    // The browser client cannot filter by user_id directly because it's
+    // revoked from anon/authenticated roles.
+    const { data: rpcData, error: rpcError } = await supabase
+      .rpc("get_my_profile")
+      .maybeSingle();
+
+    const data = rpcData as any;
+    const error = rpcError;
 
     if (error || !data) {
-      // If google_email column doesn't exist (406), retry without it
-      if (error.code === "42703" || error.code === "PGRST204" || error.message?.includes("google_email")) {
-        const { data: data2, error: error2 } = await supabase
-          .from("profiles")
-          .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, user_id")
-          .eq("user_id", userId)
-          .single();
-        if (error2 || !data2) {
-          setProfile(null);
-          return false;
-        }
-        setProfile({
-          id: data2.id,
-          codename: data2.codename,
-          avatarUrl: data2.avatar_url,
-          bio: data2.bio,
-          auraDominant: data2.aura_dominant,
-          auraSpectrum: data2.aura_spectrum || {},
-          userId: data2.user_id,
-          googleEmail: null,
-        });
-        return true;
+      // Fallback: try the old way in case the RPC hasn't been deployed yet
+      const { data: data2, error: error2 } = await supabase
+        .from("profiles")
+        .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum")
+        .eq("user_id", userId)
+        .single();
+      if (error2 || !data2) {
+        setProfile(null);
+        return false;
       }
-      setProfile(null);
-      return false;
+      setProfile({
+        id: data2.id,
+        codename: data2.codename,
+        avatarUrl: data2.avatar_url,
+        bio: data2.bio,
+        auraDominant: data2.aura_dominant,
+        auraSpectrum: data2.aura_spectrum || {},
+        userId: userId,
+        googleEmail: null,
+      });
+      return true;
     }
 
     setProfile({
@@ -209,17 +209,16 @@ export default function AuthProvider({
           const user = session?.user || null;
 
           if (user) {
-            const hasProfile = await fetchProfile(user.id);
             const anon = user.is_anonymous || false;
-
-            if (anon && !hasProfile) {
-              await supabase.auth.signOut();
-              setUser(null);
-              setIsAnonymous(false);
-              setNeedsOnboarding(false);
-            } else {
-              setUser(user);
-              setIsAnonymous(anon);
+            // For FUTURE auth events (token refresh, re-login), just sync state.
+            // The initAuth cleanup already handles stale anonymous sessions.
+            // We must NOT sign out here because fetchProfile can fail due to
+            // RLS column restrictions and would create an infinite auth loop.
+            setUser(user);
+            setIsAnonymous(anon);
+            // Only set needsOnboarding on fresh sign-in events
+            if (event === "SIGNED_IN") {
+              const hasProfile = await fetchProfile(user.id);
               setNeedsOnboarding(!hasProfile);
             }
           } else {
@@ -258,9 +257,24 @@ export default function AuthProvider({
     if (needsOnboarding) {
       return (
         <OnboardingModal
-          onComplete={() => {
+          onComplete={(newProfile?: any) => {
             setNeedsOnboarding(false);
-            refreshProfile();
+            if (newProfile) {
+              // Server action returned the profile — use it directly
+              // instead of re-fetching (which fails due to RLS on user_id)
+              setProfile({
+                id: newProfile.id,
+                codename: newProfile.codename,
+                avatarUrl: newProfile.avatar_url,
+                bio: newProfile.bio || "",
+                auraDominant: newProfile.aura_dominant || "primary",
+                auraSpectrum: newProfile.aura_spectrum || {},
+                userId: newProfile.user_id,
+                googleEmail: newProfile.google_email || null,
+              });
+            } else {
+              refreshProfile();
+            }
           }}
         />
       );
