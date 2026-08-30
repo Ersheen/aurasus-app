@@ -33,25 +33,6 @@ export const useProfile = () => {
   return context;
 };
 
-const AUTH_CHOICE_KEY = "aurasus_auth_chosen";
-
-function getAuthChosen(): boolean {
-  if (typeof window === "undefined") return false;
-  return localStorage.getItem(AUTH_CHOICE_KEY) === "true";
-}
-
-function setAuthChosen() {
-  if (typeof window !== "undefined") {
-    localStorage.setItem(AUTH_CHOICE_KEY, "true");
-  }
-}
-
-function clearAuthChosen() {
-  if (typeof window !== "undefined") {
-    localStorage.removeItem(AUTH_CHOICE_KEY);
-  }
-}
-
 export default function AuthProvider({
   children,
 }: {
@@ -122,7 +103,6 @@ export default function AuthProvider({
   const signOut = useCallback(async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
-    clearAuthChosen();
     setUser(null);
     setProfile(null);
     setIsAnonymous(false);
@@ -139,7 +119,6 @@ export default function AuthProvider({
   }, []);
 
   const handleAnonymousSignIn = useCallback(async () => {
-    setAuthChosen();
     const supabase = createClient();
     const { data } = await supabase.auth.signInAnonymously();
     if (data?.user) {
@@ -151,7 +130,6 @@ export default function AuthProvider({
   }, [fetchProfile]);
 
   const handleGoogleSignIn = useCallback(async () => {
-    setAuthChosen();
     const supabase = createClient();
     await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -162,6 +140,7 @@ export default function AuthProvider({
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
     let isCancelled = false;
+    let subscription: { unsubscribe: () => void } | null = null;
 
     const initAuth = async () => {
       if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
@@ -172,64 +151,33 @@ export default function AuthProvider({
 
       try {
         const supabase = createClient();
-        
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-          if (isCancelled) return;
-          const currentUser = session?.user || null;
-          setUser(currentUser);
-          
-          if (currentUser) {
-            const hasProfile = await fetchProfile(currentUser.id);
-            const anon = currentUser.is_anonymous || false;
-            
-            if (anon && !hasProfile) {
-              // Anonymous user who never completed onboarding — clear stale
-              // session so the AuthGate (first step) is shown on next render.
-              await supabase.auth.signOut();
-              clearAuthChosen();
-              setUser(null);
-              setIsAnonymous(false);
-              setNeedsOnboarding(false);
-            } else {
-              setIsAnonymous(anon);
-              setNeedsOnboarding(!hasProfile);
-            }
-          } else {
-            setProfile(null);
-            setIsAnonymous(false);
-            setNeedsOnboarding(false);
-          }
-          if (!isCancelled) setIsReady(true);
-        });
 
+        // Clean up legacy localStorage flag from previous auth-chosen approach
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("aurasus_auth_chosen");
+        }
+
+        // ── Step 1: Resolve the initial session in ONE code path ──────────
+        // This avoids the race condition where onAuthStateChange and
+        // getSession() both try to manage state concurrently.
         const { data: { session } } = await supabase.auth.getSession();
         const currentUser = session?.user || null;
-        
+
         if (isCancelled) return;
 
-        const authChosen = getAuthChosen();
-        
-        if (currentUser && currentUser.is_anonymous && !authChosen) {
-          // Stale anonymous session - user never chose to log in
-          await supabase.auth.signOut();
-          clearAuthChosen();
-          setUser(null);
-          setIsAnonymous(false);
-          setNeedsOnboarding(false);
-        } else if (currentUser) {
-          setUser(currentUser);
+        if (currentUser) {
           const hasProfile = await fetchProfile(currentUser.id);
           const anon = currentUser.is_anonymous || false;
 
           if (anon && !hasProfile) {
             // Anonymous user who never completed onboarding — clear stale
-            // session so the AuthGate (first step) is shown on next render.
+            // session so the AuthGate (first step) is shown.
             await supabase.auth.signOut();
-            clearAuthChosen();
             setUser(null);
             setIsAnonymous(false);
             setNeedsOnboarding(false);
           } else {
+            setUser(currentUser);
             setIsAnonymous(anon);
             setNeedsOnboarding(!hasProfile);
           }
@@ -238,11 +186,41 @@ export default function AuthProvider({
           setIsAnonymous(false);
           setNeedsOnboarding(false);
         }
-        
-        if (!isCancelled) setIsReady(true);
+
+        if (isCancelled) return;
+        setIsReady(true);
         clearTimeout(timeoutId);
 
-        return () => subscription.unsubscribe();
+        // ── Step 2: Listen for FUTURE auth changes only ──────────────────
+        // After isReady=true the gate/onboarding/feed is already rendered.
+        // This listener handles sign-in, sign-out, and token events that
+        // happen AFTER the initial render.
+        const { data: { subscription: sub } } = supabase.auth.onAuthStateChange(async (event, session) => {
+          if (isCancelled) return;
+          const user = session?.user || null;
+
+          if (user) {
+            const hasProfile = await fetchProfile(user.id);
+            const anon = user.is_anonymous || false;
+
+            if (anon && !hasProfile) {
+              await supabase.auth.signOut();
+              setUser(null);
+              setIsAnonymous(false);
+              setNeedsOnboarding(false);
+            } else {
+              setUser(user);
+              setIsAnonymous(anon);
+              setNeedsOnboarding(!hasProfile);
+            }
+          } else {
+            setUser(null);
+            setProfile(null);
+            setIsAnonymous(false);
+            setNeedsOnboarding(false);
+          }
+        });
+        subscription = sub;
       } catch (error) {
         console.error("Auth initialization failed:", error);
         if (!isCancelled) setIsReady(true);
@@ -251,7 +229,7 @@ export default function AuthProvider({
 
     timeoutId = setTimeout(() => { if (!isReady && !isCancelled) setIsReady(true); }, 5000);
     initAuth();
-    return () => { isCancelled = true; clearTimeout(timeoutId); };
+    return () => { isCancelled = true; clearTimeout(timeoutId); subscription?.unsubscribe(); };
   }, []);
 
   if (!isReady) {
