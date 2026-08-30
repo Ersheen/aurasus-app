@@ -5,7 +5,7 @@ import { uploadAvatarAction } from "@/src/app/actions";
 
 interface AvatarUploadSectionProps {
   avatarUrl: string | null;
-  onUpload: (url: string) => void;
+  onUpload?: (url: string) => void;
 }
 
 export default function AvatarUploadSection({ avatarUrl, onUpload }: AvatarUploadSectionProps) {
@@ -31,7 +31,11 @@ export default function AvatarUploadSection({ avatarUrl, onUpload }: AvatarUploa
     formData.append("avatar", file);
     try {
       const url = await uploadAvatarAction(formData);
-      onUpload(url);
+      if (onUpload) {
+        onUpload(url);
+      } else {
+        window.location.reload();
+      }
       URL.revokeObjectURL(objectUrl);
     } catch (err: any) {
       alert(err.message || "Upload failed");

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import StoryCard, { Story, AuraColor } from "@/src/components/StoryCard";
 import ComposerTrigger from "@/src/components/ComposerTrigger";
 import RealtimeFeed from "@/src/components/RealtimeFeed";
@@ -137,10 +136,6 @@ export default async function FeedPage() {
     };
   });
 
-  const handleAvatarUploaded = (url: string) => {
-    window.location.reload();
-  };
-
   return (
     <div className="relative mx-auto flex w-full max-w-7xl gap-lg px-md py-lg">
       <div className="scanline-bar hidden lg:block" />
@@ -155,7 +150,7 @@ export default async function FeedPage() {
           </p>
         </div>
 
-        {user && <AvatarUploadSection avatarUrl={profileAvatar} onUpload={handleAvatarUploaded} />}
+        {user && <AvatarUploadSection avatarUrl={profileAvatar} />}
 
         <ComposerTrigger />
 
