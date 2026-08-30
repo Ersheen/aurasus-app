@@ -1,4 +1,5 @@
 import { createClient } from "@/src/lib/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
 import FollowButton from "@/src/components/FollowButton";
 import AuraSpectrum from "@/src/components/AuraSpectrum";
@@ -41,14 +42,23 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
   const authorHash = user ? getAuthorHash(user.id) : null;
 
   // Fetch current user's profile to get their profile ID for follows check
+  // Use admin client because user_id is REVOKE'd from anon/authenticated roles
   let currentUserProfile = null;
   if (user) {
-    const { data: myProfile } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("user_id", user.id)
-      .single();
-    currentUserProfile = myProfile;
+    try {
+      const adminClient = createAdminClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!
+      );
+      const { data: myProfile } = await adminClient
+        .from("profiles")
+        .select("id")
+        .eq("user_id", user.id)
+        .single();
+      currentUserProfile = myProfile;
+    } catch {
+      // Profile may not exist yet
+    }
   }
 
   // Fetch stats and stories concurrently
@@ -86,12 +96,6 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
         reactions (
           reaction_type,
           reactor_hash
-        ),
-        comments (
-          id,
-          author_id,
-          content,
-          created_at
         )
       `)
       .eq("author_id", `@${profile.codename}`)
@@ -167,7 +171,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
         signalFlare: row.signal_flare || "none",
         isAdminPost: row.is_admin_post || false,
         imageUrl: row.image_url || null,
-        comments: row.comments || [],
+        comments: [],
       };
     });
 

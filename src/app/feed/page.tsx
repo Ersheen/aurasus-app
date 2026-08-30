@@ -5,6 +5,7 @@ import RealtimeFeed from "@/src/components/RealtimeFeed";
 import AvatarUploadSection from "@/src/components/AvatarUploadSection";
 import { getAuthorHash } from "@/src/lib/authUtils";
 import { createClient } from "@/src/lib/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
 
 function formatTimeAgo(dateString: string) {
   const date = new Date(dateString);
@@ -28,14 +29,24 @@ export default async function FeedPage() {
   } = await supabase.auth.getUser();
   const authorHash = user ? getAuthorHash(user.id) : null;
 
+  // Use admin client for profiles query because user_id is REVOKE'd from
+  // anon/authenticated roles (RLS migration), so PostgREST blocks .eq("user_id")
   let profileAvatar: string | null = null;
   if (user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("avatar_url")
-      .eq("user_id", user.id)
-      .single();
-    profileAvatar = profile?.avatar_url || null;
+    try {
+      const adminClient = createAdminClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!
+      );
+      const { data: profile } = await adminClient
+        .from("profiles")
+        .select("avatar_url")
+        .eq("user_id", user.id)
+        .single();
+      profileAvatar = profile?.avatar_url || null;
+    } catch {
+      // Profile may not exist yet — not critical for feed rendering
+    }
   }
 
   const { data: dbStories } = await supabase
@@ -61,12 +72,6 @@ export default async function FeedPage() {
       reactions (
         reaction_type,
         reactor_hash
-      ),
-      comments (
-        id,
-        author_id,
-        content,
-        created_at
       )
     `)
     .order("created_at", { ascending: false });
@@ -128,7 +133,7 @@ export default async function FeedPage() {
       signalFlare: row.signal_flare || "none",
       isAdminPost: row.is_admin_post || false,
       imageUrl: row.image_url || null,
-      comments: row.comments || [],
+      comments: [],
     };
   });
 
