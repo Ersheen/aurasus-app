@@ -33,6 +33,25 @@ export const useProfile = () => {
   return context;
 };
 
+const AUTH_CHOICE_KEY = "aurasus_auth_chosen";
+
+function getAuthChosen(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem(AUTH_CHOICE_KEY) === "true";
+}
+
+function setAuthChosen() {
+  if (typeof window !== "undefined") {
+    localStorage.setItem(AUTH_CHOICE_KEY, "true");
+  }
+}
+
+function clearAuthChosen() {
+  if (typeof window !== "undefined") {
+    localStorage.removeItem(AUTH_CHOICE_KEY);
+  }
+}
+
 export default function AuthProvider({
   children,
 }: {
@@ -79,6 +98,7 @@ export default function AuthProvider({
   const signOut = useCallback(async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
+    clearAuthChosen();
     setUser(null);
     setProfile(null);
     setIsAnonymous(false);
@@ -95,6 +115,7 @@ export default function AuthProvider({
   }, []);
 
   const handleAnonymousSignIn = useCallback(async () => {
+    setAuthChosen();
     const supabase = createClient();
     const { data } = await supabase.auth.signInAnonymously();
     if (data?.user) {
@@ -106,6 +127,7 @@ export default function AuthProvider({
   }, [fetchProfile]);
 
   const handleGoogleSignIn = useCallback(async () => {
+    setAuthChosen();
     const supabase = createClient();
     await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -115,11 +137,12 @@ export default function AuthProvider({
 
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
+    let isCancelled = false;
 
     const initAuth = async () => {
       if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
         console.error("Missing Supabase Environment Variables!");
-        setIsReady(true);
+        if (!isCancelled) setIsReady(true);
         return;
       }
 
@@ -127,6 +150,7 @@ export default function AuthProvider({
         const supabase = createClient();
         
         const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+          if (isCancelled) return;
           const currentUser = session?.user || null;
           setUser(currentUser);
           
@@ -140,33 +164,51 @@ export default function AuthProvider({
             setIsAnonymous(false);
             setNeedsOnboarding(false);
           }
-          setIsReady(true);
+          if (!isCancelled) setIsReady(true);
         });
 
         const { data: { session } } = await supabase.auth.getSession();
         const currentUser = session?.user || null;
-        setUser(currentUser);
+        
+        if (isCancelled) return;
 
-        if (currentUser) {
+        // KEY FIX: If there's an anonymous session but user NEVER chose auth,
+        // it's a stale session - sign out and show AuthGate
+        const authChosen = getAuthChosen();
+        
+        if (currentUser && currentUser.is_anonymous && !authChosen) {
+          // Stale anonymous session - user never chose to log in
+          await supabase.auth.signOut();
+          setUser(null);
+          setIsAnonymous(false);
+          setNeedsOnboarding(false);
+        } else if (currentUser) {
+          // Valid session (either user chose auth, or Google user)
+          setUser(currentUser);
           const hasProfile = await fetchProfile(currentUser.id);
           const anon = currentUser.is_anonymous || false;
           setIsAnonymous(anon);
           setNeedsOnboarding(!hasProfile);
+        } else {
+          // No session
+          setUser(null);
+          setIsAnonymous(false);
+          setNeedsOnboarding(false);
         }
         
-        setIsReady(true);
+        if (!isCancelled) setIsReady(true);
         clearTimeout(timeoutId);
 
         return () => subscription.unsubscribe();
       } catch (error) {
         console.error("Auth initialization failed:", error);
-        setIsReady(true);
+        if (!isCancelled) setIsReady(true);
       }
     };
 
-    timeoutId = setTimeout(() => { if (!isReady) setIsReady(true); }, 5000);
+    timeoutId = setTimeout(() => { if (!isReady && !isCancelled) setIsReady(true); }, 5000);
     initAuth();
-    return () => clearTimeout(timeoutId);
+    return () => { isCancelled = true; clearTimeout(timeoutId); };
   }, []);
 
   if (!isReady) {
