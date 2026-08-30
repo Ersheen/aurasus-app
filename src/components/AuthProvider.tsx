@@ -65,13 +65,37 @@ export default function AuthProvider({
 
   const fetchProfile = useCallback(async (userId: string) => {
     const supabase = createClient();
+    // Only select columns that definitely exist in the base migration
     const { data, error } = await supabase
       .from("profiles")
-      .select("*")
+      .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, user_id, google_email")
       .eq("user_id", userId)
       .single();
 
     if (error || !data) {
+      // If google_email column doesn't exist (406), retry without it
+      if (error.code === "42703" || error.code === "PGRST204" || error.message?.includes("google_email")) {
+        const { data: data2, error: error2 } = await supabase
+          .from("profiles")
+          .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, user_id")
+          .eq("user_id", userId)
+          .single();
+        if (error2 || !data2) {
+          setProfile(null);
+          return false;
+        }
+        setProfile({
+          id: data2.id,
+          codename: data2.codename,
+          avatarUrl: data2.avatar_url,
+          bio: data2.bio,
+          auraDominant: data2.aura_dominant,
+          auraSpectrum: data2.aura_spectrum || {},
+          userId: data2.user_id,
+          googleEmail: null,
+        });
+        return true;
+      }
       setProfile(null);
       return false;
     }
@@ -157,8 +181,19 @@ export default function AuthProvider({
           if (currentUser) {
             const hasProfile = await fetchProfile(currentUser.id);
             const anon = currentUser.is_anonymous || false;
-            setIsAnonymous(anon);
-            setNeedsOnboarding(!hasProfile);
+            
+            if (anon && !hasProfile) {
+              // Anonymous user who never completed onboarding — clear stale
+              // session so the AuthGate (first step) is shown on next render.
+              await supabase.auth.signOut();
+              clearAuthChosen();
+              setUser(null);
+              setIsAnonymous(false);
+              setNeedsOnboarding(false);
+            } else {
+              setIsAnonymous(anon);
+              setNeedsOnboarding(!hasProfile);
+            }
           } else {
             setProfile(null);
             setIsAnonymous(false);
@@ -172,25 +207,33 @@ export default function AuthProvider({
         
         if (isCancelled) return;
 
-        // KEY FIX: If there's an anonymous session but user NEVER chose auth,
-        // it's a stale session - sign out and show AuthGate
         const authChosen = getAuthChosen();
         
         if (currentUser && currentUser.is_anonymous && !authChosen) {
           // Stale anonymous session - user never chose to log in
           await supabase.auth.signOut();
+          clearAuthChosen();
           setUser(null);
           setIsAnonymous(false);
           setNeedsOnboarding(false);
         } else if (currentUser) {
-          // Valid session (either user chose auth, or Google user)
           setUser(currentUser);
           const hasProfile = await fetchProfile(currentUser.id);
           const anon = currentUser.is_anonymous || false;
-          setIsAnonymous(anon);
-          setNeedsOnboarding(!hasProfile);
+
+          if (anon && !hasProfile) {
+            // Anonymous user who never completed onboarding — clear stale
+            // session so the AuthGate (first step) is shown on next render.
+            await supabase.auth.signOut();
+            clearAuthChosen();
+            setUser(null);
+            setIsAnonymous(false);
+            setNeedsOnboarding(false);
+          } else {
+            setIsAnonymous(anon);
+            setNeedsOnboarding(!hasProfile);
+          }
         } else {
-          // No session
           setUser(null);
           setIsAnonymous(false);
           setNeedsOnboarding(false);
