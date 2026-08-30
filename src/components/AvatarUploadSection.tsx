@@ -31,13 +31,14 @@ export default function AvatarUploadSection({ avatarUrl, onUpload }: AvatarUploa
     formData.append("avatar", file);
     try {
       const url = await uploadAvatarAction(formData);
+      // Update local preview with the actual uploaded URL
+      setPreview(url);
       if (onUpload) {
         onUpload(url);
-      } else {
-        window.location.reload();
       }
       URL.revokeObjectURL(objectUrl);
     } catch (err: any) {
+      setPreview(null);
       alert(err.message || "Upload failed");
       URL.revokeObjectURL(objectUrl);
     }

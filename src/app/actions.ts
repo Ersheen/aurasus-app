@@ -181,12 +181,15 @@ export async function uploadAvatarAction(formData: FormData) {
   // Update profile with new avatar URL using admin client
   // because user_id is REVOKE'd from anon/authenticated roles
   const adminClient = getAdminClient();
-  await adminClient
+  const { error: updateError } = await adminClient
     .from("profiles")
     .update({ avatar_url: urlData.publicUrl, updated_at: new Date().toISOString() })
     .eq("user_id", user.id);
 
-  revalidatePath("/");
+  if (updateError) throw new Error("Failed to update profile: " + updateError.message);
+
+  // Note: NOT calling revalidatePath here to avoid server-side re-render crashes.
+  // The client handles the UI update with the returned URL.
   return urlData.publicUrl;
 }
 

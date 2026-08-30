@@ -112,17 +112,27 @@ export default function AuthProvider({
 
   const connectGoogle = useCallback(async () => {
     const supabase = createClient();
-    // If user is anonymous, link the Google identity to the existing account
-    // so all data (stories, profile, reactions) stays under the same user ID.
-    // If user already has Google, this is a no-op.
     const { data: { user } } = await supabase.auth.getUser();
     if (user && user.is_anonymous) {
-      await supabase.auth.linkIdentity({ provider: "google" });
+      // Link Google identity to the existing anonymous account.
+      // This merges them under one user ID so all data persists.
+      const { error } = await supabase.auth.linkIdentity({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) {
+        console.error("linkIdentity error:", error);
+        throw new Error("Could not connect Google account: " + error.message);
+      }
     } else {
-      // Non-anonymous user (shouldn't happen, but fallback)
+      // Non-anonymous user or fresh sign-in
       await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
       });
     }
   }, []);

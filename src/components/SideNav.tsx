@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useComposer } from "./ComposerProvider";
 import { useProfile } from "./AuthProvider";
 import ProfileCard from "./ProfileCard";
+import toast from "react-hot-toast";
 
 const NAV_ITEMS = [
   { href: "/feed", label: "Feed", icon: "rss_feed" },
@@ -71,7 +72,13 @@ export default function SideNav() {
             <span className="material-symbols-outlined text-[14px]">security</span> Status: Stealth
           </div>
           {profile && isAnonymous && (
-            <button onClick={connectGoogle} className="mt-2 flex items-center gap-2 font-label-mono text-label-mono text-brand-cyan hover:text-brand-cyan/80 transition-colors cursor-pointer w-full text-left">
+            <button onClick={async () => {
+              try {
+                await connectGoogle();
+              } catch (e: any) {
+                toast.error(e.message || "Failed to connect Google");
+              }
+            }} className="mt-2 flex items-center gap-2 font-label-mono text-label-mono text-brand-cyan hover:text-brand-cyan/80 transition-colors cursor-pointer w-full text-left">
               <svg style={{ width: '14px', height: '14px', flexShrink: 0 }} viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
                 <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
