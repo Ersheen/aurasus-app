@@ -92,7 +92,9 @@ export async function linkGoogleToProfileAction(googleEmail: string) {
     .single();
 
   if (existing) {
-    const { data: currentProfile } = await supabase
+    // Use admin client to check current profile (user_id is RLS-revoked)
+    const adminClientCheck = getAdminClient();
+    const { data: currentProfile } = await adminClientCheck
       .from("profiles")
       .select("id")
       .eq("user_id", user.id)
@@ -104,7 +106,9 @@ export async function linkGoogleToProfileAction(googleEmail: string) {
     throw new Error("This Google account is already linked to another AURASUS profile.");
   }
 
-  const { error } = await supabase
+  // Use admin client to update (user_id is RLS-revoked)
+  const adminClientUpdate = getAdminClient();
+  const { error } = await adminClientUpdate
     .from("profiles")
     .update({ google_email: googleEmail, updated_at: new Date().toISOString() })
     .eq("user_id", user.id);
@@ -131,7 +135,9 @@ export async function updateProfileAction(formData: FormData) {
   if (bio !== null && bio !== undefined) updateData.bio = bio;
   if (avatarUrl) updateData.avatar_url = avatarUrl;
 
-  const { error } = await supabase
+  // Use admin client because user_id is RLS-revoked
+  const adminClientUpdate2 = getAdminClient();
+  const { error } = await adminClientUpdate2
     .from("profiles")
     .update(updateData)
     .eq("user_id", user.id);
@@ -160,8 +166,10 @@ export async function uploadAvatarAction(formData: FormData) {
 
   const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(fileName);
   
-  // Update profile with new avatar URL
-  await supabase
+  // Update profile with new avatar URL using admin client
+  // because user_id is REVOKE'd from anon/authenticated roles
+  const adminClient = getAdminClient();
+  await adminClient
     .from("profiles")
     .update({ avatar_url: urlData.publicUrl, updated_at: new Date().toISOString() })
     .eq("user_id", user.id);
@@ -179,8 +187,9 @@ export async function toggleFollowAction(targetCodename: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Must be authenticated to follow.");
 
-  // Get current user's profile ID
-  const { data: currentUserProfile } = await supabase
+  // Get current user's profile ID (admin client — user_id is RLS-revoked)
+  const adminClientFollow = getAdminClient();
+  const { data: currentUserProfile } = await adminClientFollow
     .from("profiles")
     .select("id")
     .eq("user_id", user.id)
@@ -235,8 +244,9 @@ export async function createStoryAction(formData: FormData) {
     throw new Error("Rate limit exceeded. Please wait a moment.");
   }
 
-  // Get user's profile
-  const { data: profile } = await supabase
+  // Get user's profile (admin client — user_id is RLS-revoked)
+  const adminClientStory = getAdminClient();
+  const { data: profile } = await adminClientStory
     .from("profiles")
     .select("id, codename, avatar_url, aura_dominant")
     .eq("user_id", user.id)
@@ -382,7 +392,8 @@ export async function createVoiceStoryAction(formData: FormData) {
     throw new Error("Rate limit exceeded. Please wait a moment.");
   }
 
-  const { data: profile } = await supabase
+  const adminClientAudio = getAdminClient();
+  const { data: profile } = await adminClientAudio
     .from("profiles")
     .select("id, codename, avatar_url, aura_dominant")
     .eq("user_id", user.id)
@@ -430,7 +441,8 @@ async function requireAdmin() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
-  const { data: profile } = await supabase
+  const adminClientAdmin = getAdminClient();
+  const { data: profile } = await adminClientAdmin
     .from("profiles")
     .select("is_admin")
     .eq("user_id", user.id)
@@ -622,7 +634,8 @@ export async function addCommentAction(storyId: string, content: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Must be authenticated to comment.");
 
-  const { data: profile } = await supabase
+  const adminClientComment = getAdminClient();
+  const { data: profile } = await adminClientComment
     .from("profiles")
     .select("codename, avatar_url")
     .eq("user_id", user.id)
