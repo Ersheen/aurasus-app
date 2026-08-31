@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * Generates a unique, deterministic SVG avatar from a codename.
  * Each character influences colors and pattern — looks good but reveals nothing.

@@ -2,8 +2,7 @@
 
 import { useEffect, useState, createContext, useContext, useCallback } from "react";
 import { createClient } from "@/src/lib/supabase/client";
-import { getAdminClient } from "@/src/app/actions";
-import { migrateAnonymousDataAction } from "@/src/app/actions";
+import { fetchProfileAction, migrateAnonymousDataAction } from "@/src/app/actions";
 import { User } from "@supabase/supabase-js";
 import OnboardingModal from "./OnboardingModal";
 import AuthGate from "./AuthGate";
@@ -47,58 +46,16 @@ export default function AuthProvider({
   const [isAnonymous, setIsAnonymous] = useState(false);
 
   const fetchProfile = useCallback(async (userId: string) => {
-    const supabase = createClient();
+    // Use server action so the admin client (SUPABASE_SERVICE_ROLE_KEY)
+    // stays server-side and never leaks to the client bundle.
+    const result = await fetchProfileAction(userId);
 
-    // Use admin client because:
-    // 1. The get_my_profile RPC is failing with 406 (no API key)
-    // 2. The follows RLS policy does a subquery on profiles.user_id which is REVOKE'd
-    // 3. We already have getAdminClient() helper in actions.ts
-    const admin = getAdminClient();
-
-    const { data, error } = await admin
-      .from("profiles")
-      .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, google_email")
-      .eq("user_id", userId)
-      .single();
-
-    if (error || !data) {
-      // If google_email column doesn't exist (406), retry without it
-      if (error.code === "42703" || error.code === "PGRST204" || error.message?.includes("google_email")) {
-        const { data: data2, error: error2 } = await admin
-          .from("profiles")
-          .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum")
-          .eq("user_id", userId)
-          .single();
-        if (error2 || !data2) {
-          setProfile(null);
-          return false;
-        }
-        setProfile({
-          id: data2.id,
-          codename: data2.codename,
-          avatarUrl: data2.avatar_url,
-          bio: data2.bio,
-          auraDominant: data2.aura_dominant,
-          auraSpectrum: data2.aura_spectrum || {},
-          userId: userId,
-          googleEmail: null,
-        });
-        return true;
-      }
+    if (!result) {
       setProfile(null);
       return false;
     }
 
-    setProfile({
-      id: data.id,
-      codename: data.codename,
-      avatarUrl: data.avatar_url,
-      bio: data.bio,
-      auraDominant: data.aura_dominant,
-      auraSpectrum: data.aura_spectrum || {},
-      userId: userId,
-      googleEmail: data.google_email || null,
-    });
+    setProfile(result);
     return true;
   }, []);
 

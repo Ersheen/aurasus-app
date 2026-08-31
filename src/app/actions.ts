@@ -6,27 +6,9 @@ import { headers } from "next/headers";
 import { analyzeSentimentAndGetAura } from "@/src/lib/gemini";
 import { generateAvatarDataUrl } from "@/src/lib/avatarGenerator";
 
-import { createClient as _createSupabaseRaw } from "@supabase/supabase-js";
+import { getAdminClient } from "@/src/lib/supabase/admin";
 import { getAuthorHash } from "@/src/lib/authUtils";
 import { checkRateLimit } from "@/src/lib/rateLimit";
-
-function createSupabaseAdmin(url: string, key: string) {
-  return _createSupabaseRaw(url, key, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  });
-}
-
-export function getAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    throw new Error("Missing SUPABASE_SERVICE_ROLE_KEY environment variable");
-  }
-  return createSupabaseAdmin(url, key);
-}
 
 // ============================================
 // Profile Actions
@@ -40,6 +22,54 @@ export async function checkCodenameAvailability(codename: string) {
     .eq("codename", codename.toLowerCase())
     .single();
   return !data; // true = available
+}
+
+/**
+ * Fetch a user's profile by their auth user_id using the admin client.
+ * Called from AuthProvider (client component) so the admin key stays server-side.
+ */
+export async function fetchProfileAction(userId: string) {
+  const admin = getAdminClient();
+
+  const { data, error } = await admin
+    .from("profiles")
+    .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, google_email")
+    .eq("user_id", userId)
+    .single();
+
+  if (error || !data) {
+    // If google_email column doesn't exist (42703), retry without it
+    if (error?.code === "42703" || error?.code === "PGRST204" || error?.message?.includes("google_email")) {
+      const { data: data2, error: error2 } = await admin
+        .from("profiles")
+        .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum")
+        .eq("user_id", userId)
+        .single();
+      if (error2 || !data2) return null;
+      return {
+        id: data2.id,
+        codename: data2.codename,
+        avatarUrl: data2.avatar_url,
+        bio: data2.bio,
+        auraDominant: data2.aura_dominant,
+        auraSpectrum: data2.aura_spectrum || {},
+        userId,
+        googleEmail: null,
+      };
+    }
+    return null;
+  }
+
+  return {
+    id: data.id,
+    codename: data.codename,
+    avatarUrl: data.avatar_url,
+    bio: data.bio,
+    auraDominant: data.aura_dominant,
+    auraSpectrum: data.aura_spectrum || {},
+    userId,
+    googleEmail: data.google_email || null,
+  };
 }
 
 export async function createProfileAction(formData: FormData) {
