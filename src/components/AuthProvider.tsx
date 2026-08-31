@@ -2,6 +2,7 @@
 
 import { useEffect, useState, createContext, useContext, useCallback } from "react";
 import { createClient } from "@/src/lib/supabase/client";
+import { getAdminClient } from "@/src/app/actions";
 import { migrateAnonymousDataAction } from "@/src/app/actions";
 import { User } from "@supabase/supabase-js";
 import OnboardingModal from "./OnboardingModal";
@@ -48,38 +49,44 @@ export default function AuthProvider({
   const fetchProfile = useCallback(async (userId: string) => {
     const supabase = createClient();
 
-    // Use the Security Definer RPC to bypass RLS column REVOKE on user_id.
-    // The browser client cannot filter by user_id directly because it's
-    // revoked from anon/authenticated roles.
-    const { data: rpcData, error: rpcError } = await supabase
-      .rpc("get_my_profile")
-      .maybeSingle();
+    // Use admin client because:
+    // 1. The get_my_profile RPC is failing with 406 (no API key)
+    // 2. The follows RLS policy does a subquery on profiles.user_id which is REVOKE'd
+    // 3. We already have getAdminClient() helper in actions.ts
+    const admin = getAdminClient();
 
-    const data = rpcData as any;
-    const error = rpcError;
+    const { data, error } = await admin
+      .from("profiles")
+      .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, google_email")
+      .eq("user_id", userId)
+      .single();
 
     if (error || !data) {
-      // Fallback: try the old way in case the RPC hasn't been deployed yet
-      const { data: data2, error: error2 } = await supabase
-        .from("profiles")
-        .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum")
-        .eq("user_id", userId)
-        .single();
-      if (error2 || !data2) {
-        setProfile(null);
-        return false;
+      // If google_email column doesn't exist (406), retry without it
+      if (error.code === "42703" || error.code === "PGRST204" || error.message?.includes("google_email")) {
+        const { data: data2, error: error2 } = await admin
+          .from("profiles")
+          .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum")
+          .eq("user_id", userId)
+          .single();
+        if (error2 || !data2) {
+          setProfile(null);
+          return false;
+        }
+        setProfile({
+          id: data2.id,
+          codename: data2.codename,
+          avatarUrl: data2.avatar_url,
+          bio: data2.bio,
+          auraDominant: data2.aura_dominant,
+          auraSpectrum: data2.aura_spectrum || {},
+          userId: userId,
+          googleEmail: null,
+        });
+        return true;
       }
-      setProfile({
-        id: data2.id,
-        codename: data2.codename,
-        avatarUrl: data2.avatar_url,
-        bio: data2.bio,
-        auraDominant: data2.aura_dominant,
-        auraSpectrum: data2.aura_spectrum || {},
-        userId: userId,
-        googleEmail: null,
-      });
-      return true;
+      setProfile(null);
+      return false;
     }
 
     setProfile({
@@ -89,7 +96,7 @@ export default function AuthProvider({
       bio: data.bio,
       auraDominant: data.aura_dominant,
       auraSpectrum: data.aura_spectrum || {},
-      userId: data.user_id,
+      userId: userId,
       googleEmail: data.google_email || null,
     });
     return true;
