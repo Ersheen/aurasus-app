@@ -220,7 +220,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
 
           {!isOwnProfile && user && (
             <FollowButton 
-              targetUserId={profile.user_id} 
+              targetCodename={profile.codename} 
               initialIsFollowing={isFollowing} 
               followerCount={followerCount || 0} 
             />
