@@ -4,6 +4,7 @@ import { createClient } from "@/src/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { analyzeSentimentAndGetAura } from "@/src/lib/gemini";
+import { generateAvatarDataUrl } from "@/src/lib/avatarGenerator";
 
 import { createClient as _createSupabaseRaw } from "@supabase/supabase-js";
 import { getAuthorHash } from "@/src/lib/authUtils";
@@ -48,7 +49,7 @@ export async function createProfileAction(formData: FormData) {
 
   const codename = (formData.get("codename") as string).toLowerCase().trim();
   const bio = (formData.get("bio") as string) || "";
-  const avatarUrl = formData.get("avatar_url") as string || null;
+  const avatarUrl = formData.get("avatar_url") as string || generateAvatarDataUrl(codename);
 
   // Validate codename format
   if (!/^[a-z0-9_]{3,20}$/.test(codename)) {
@@ -204,9 +205,12 @@ export async function toggleFollowAction(targetCodename: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Must be authenticated to follow.");
 
-  // Get current user's profile ID (admin client — user_id is RLS-revoked)
-  const adminClientFollow = getAdminClient();
-  const { data: currentUserProfile } = await adminClientFollow
+  // Use admin client for ALL operations because the follows RLS policy
+  // does a subquery on profiles.user_id which is REVOKE'd from anon/authenticated
+  const admin = getAdminClient();
+
+  // Get current user's profile ID
+  const { data: currentUserProfile } = await admin
     .from("profiles")
     .select("id")
     .eq("user_id", user.id)
@@ -215,7 +219,7 @@ export async function toggleFollowAction(targetCodename: string) {
   if (!currentUserProfile) throw new Error("User profile not found.");
 
   // Get target user's profile ID
-  const { data: targetProfile } = await supabase
+  const { data: targetProfile } = await admin
     .from("profiles")
     .select("id")
     .eq("codename", targetCodename)
@@ -224,7 +228,7 @@ export async function toggleFollowAction(targetCodename: string) {
   if (!targetProfile) throw new Error("Target profile not found.");
   if (currentUserProfile.id === targetProfile.id) throw new Error("Cannot follow yourself");
 
-  const { data: existing } = await supabase
+  const { data: existing } = await admin
     .from("follows")
     .select("id")
     .eq("follower_id", currentUserProfile.id)
@@ -233,10 +237,10 @@ export async function toggleFollowAction(targetCodename: string) {
 
   if (existing) {
     // Unfollow
-    await supabase.from("follows").delete().eq("id", existing.id);
+    await admin.from("follows").delete().eq("id", existing.id);
   } else {
     // Follow
-    await supabase.from("follows").insert({
+    await admin.from("follows").insert({
       follower_id: currentUserProfile.id,
       following_id: targetProfile.id,
     });

@@ -87,6 +87,11 @@ export default function SideNav() {
               </svg> LINK GOOGLE
             </button>
           )}
+          <div className="flex items-center gap-3 mt-2">
+            <Link href="/privacy" className="font-label-data text-label-data text-on-surface-variant/50 hover:text-on-surface-variant transition-colors">Privacy</Link>
+            <span className="text-on-surface-variant/20">·</span>
+            <Link href="/terms" className="font-label-data text-label-data text-on-surface-variant/50 hover:text-on-surface-variant transition-colors">Terms</Link>
+          </div>
           {profile && (
             <button onClick={signOut} className="mt-2 flex items-center gap-2 font-label-mono text-label-mono text-error hover:text-error/80 transition-colors cursor-pointer w-full text-left">
               <span className="material-symbols-outlined text-[14px]">logout</span> SIGN OUT

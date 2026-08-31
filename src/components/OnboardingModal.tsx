@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import AvatarUpload from "./AvatarUpload";
+import { useState, useEffect, useMemo } from "react";
 import { createProfileAction, checkCodenameAvailability } from "@/src/app/actions";
+import { generateAvatarSvg } from "@/src/lib/avatarGenerator";
 
 interface OnboardingModalProps {
   onComplete: (profile?: any) => void;
@@ -15,7 +15,6 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const [nameAvailable, setNameAvailable] = useState<boolean | null>(null);
   const [checkingName, setCheckingName] = useState(false);
   const [bio, setBio] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
 
@@ -48,6 +47,9 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
     return () => clearTimeout(timeout);
   }, [customName, useCustomName]);
 
+  const displayCodename = useCustomName ? customName || codename : codename;
+  const avatarPreview = useMemo(() => generateAvatarSvg(displayCodename, 128), [displayCodename]);
+
   const handleComplete = async () => {
     const finalName = useCustomName ? customName.toLowerCase().trim() : codename;
     
@@ -68,7 +70,7 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
       const formData = new FormData();
       formData.append("codename", finalName);
       formData.append("bio", bio.trim());
-      if (avatarUrl) formData.append("avatar_url", avatarUrl);
+      // No avatar_url — server auto-generates one from the codename
       const newProfile = await createProfileAction(formData);
       onComplete(newProfile);
     } catch (error: any) {
@@ -89,11 +91,15 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
         </h2>
         
         <div className="flex flex-col gap-5 relative z-10">
-          <AvatarUpload 
-            currentAvatarUrl={avatarUrl} 
-            codename={useCustomName ? customName || codename : codename} 
-            onUpload={(url) => setAvatarUrl(url)} 
-          />
+          {/* Auto-generated avatar preview */}
+          <div className="flex flex-col items-center gap-2">
+            <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-brand-cyan/50">
+              <img src={avatarPreview} alt="Your avatar" className="w-full h-full" />
+            </div>
+            <p className="text-[10px] font-label-mono text-white/30 uppercase tracking-wider">
+              Auto-generated • unique to your name
+            </p>
+          </div>
           
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-3">

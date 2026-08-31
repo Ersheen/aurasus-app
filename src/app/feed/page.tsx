@@ -1,7 +1,6 @@
 import StoryCard, { Story, AuraColor } from "@/src/components/StoryCard";
 import ComposerTrigger from "@/src/components/ComposerTrigger";
 import RealtimeFeed from "@/src/components/RealtimeFeed";
-import AvatarUploadSection from "@/src/components/AvatarUploadSection";
 import { getAuthorHash } from "@/src/lib/authUtils";
 import { createClient } from "@/src/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
@@ -162,8 +161,6 @@ export default async function FeedPage() {
             Anonymous // Sealed // Real-time
           </p>
         </div>
-
-        {user && <AvatarUploadSection avatarUrl={profileAvatar} />}
 
         <ComposerTrigger />
 

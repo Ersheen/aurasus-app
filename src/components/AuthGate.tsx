@@ -40,8 +40,8 @@ export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGate
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%' }}>
           <button
             onClick={onAnonymousSignIn}
-            className="btn-primary w-full py-3 font-bold glitch-hover"
-            style={{ background: '#bcff00', color: '#131313', border: 'none', cursor: 'pointer' }}
+            className="w-full py-3 font-bold glitch-hover flex items-center justify-center gap-0 rounded cursor-pointer"
+            style={{ background: '#bcff00', color: '#131313', border: 'none' }}
           >
             <span className="material-symbols-outlined" style={{ fontSize: '18px', marginRight: '8px' }}>
               fingerprint
@@ -70,8 +70,8 @@ export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGate
 
           <button
             onClick={onGoogleSignIn}
-            className="btn-primary w-full py-3 font-bold glitch-hover"
-            style={{ background: '#2a2a2a', border: 'none', color: '#e5e2e1', cursor: 'pointer' }}
+            className="w-full py-3 font-bold glitch-hover flex items-center justify-center gap-0 rounded cursor-pointer"
+            style={{ background: '#2a2a2a', border: 'none', color: '#e5e2e1' }}
           >
             <svg style={{ width: '20px', height: '20px', flexShrink: 0, marginRight: '10px' }} viewBox="0 0 24 24">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
