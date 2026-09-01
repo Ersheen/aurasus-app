@@ -9,6 +9,7 @@ interface ProfileCardProps {
   auraDominant: string;
   size: "sm" | "md" | "lg";
   linkToProfile?: boolean;
+  profileUrl?: string;
 }
 
 const colorPalette = [
@@ -25,6 +26,7 @@ export default function ProfileCard({
   auraDominant,
   size,
   linkToProfile = true,
+  profileUrl,
 }: ProfileCardProps) {
   const { avatarSize, textClass } = useMemo(() => {
     switch (size) {
@@ -48,7 +50,9 @@ export default function ProfileCard({
     return colorPalette[Math.abs(hash) % colorPalette.length];
   }, [codename, avatarUrl]);
 
-  const fallbackText = codename.slice(0, 2).toUpperCase();
+  const displayCodename = codename === "admin" ? "ADMIN" : codename;
+  const fallbackText = codename === "admin" ? "AD" : codename.slice(0, 2).toUpperCase();
+  const href = profileUrl || `/profile/${codename}`;
 
   const content = (
     <div className="flex items-center gap-3">
@@ -56,10 +60,17 @@ export default function ProfileCard({
         {avatarUrl ? (
           <img
             src={avatarUrl}
-            alt={codename}
+            alt={displayCodename}
             className="rounded-full object-cover"
             style={{ width: avatarSize, height: avatarSize }}
           />
+        ) : codename === "admin" ? (
+          <div
+            className="rounded-full flex items-center justify-center bg-gradient-to-br from-brand-cyan to-brand-purple text-[#131313]"
+            style={{ width: avatarSize, height: avatarSize }}
+          >
+            <span className="material-symbols-outlined" style={{ fontSize: avatarSize * 0.5 }}>shield</span>
+          </div>
         ) : (
           <div
             className={`rounded-full flex items-center justify-center bg-gradient-to-br ${gradientClass} text-[#131313] font-headline-xl`}
@@ -69,15 +80,15 @@ export default function ProfileCard({
           </div>
         )}
       </div>
-      <div className={`font-headline-lg ${textClass} text-[#e5e2e1] font-bold`}>
-        @{codename}
+      <div className={`font-headline-lg ${textClass} ${codename === "admin" ? "text-brand-cyan" : "text-[#e5e2e1]"} font-bold`}>
+        @{displayCodename}
       </div>
     </div>
   );
 
   if (linkToProfile) {
     return (
-      <Link href={`/profile/${codename}`} className="hover:opacity-80 transition-opacity">
+      <Link href={href} className="hover:opacity-80 transition-opacity">
         {content}
       </Link>
     );

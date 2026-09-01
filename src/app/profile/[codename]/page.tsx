@@ -176,30 +176,30 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
     });
 
   return (
-    <div className="min-h-screen bg-[#131313] text-[#e5e2e1] p-8">
-      <div className="max-w-4xl mx-auto flex flex-col gap-8">
+    <div className="min-h-screen bg-[#131313] text-[#e5e2e1] p-4 md:p-8">
+      <div className="max-w-4xl mx-auto flex flex-col gap-6 md:gap-8">
         
         {/* Profile Header */}
-        <div className="glass-card p-8 rounded-3xl relative overflow-hidden flex flex-col items-center text-center border border-brand-cyan/20">
+        <div className="glass-card p-5 md:p-8 rounded-3xl relative overflow-hidden flex flex-col items-center text-center border border-brand-cyan/20">
           <div className="absolute inset-0 bg-gradient-to-b from-brand-cyan/5 to-transparent pointer-events-none" />
           
           <div className={`mb-6 p-2 rounded-full aura-ring aura-ring-${profile.aura_dominant || "primary"}`}>
             {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt={profile.codename} className="w-32 h-32 rounded-full object-cover border-4 border-[#131313]" />
+              <img src={profile.avatar_url} alt={profile.codename} className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-[#131313]" />
             ) : (
-              <div className="w-32 h-32 rounded-full bg-gradient-to-br from-brand-cyan to-brand-purple flex items-center justify-center text-4xl font-headline-xl text-[#131313] font-bold">
+              <div className="w-24 h-24 md:w-32 md:h-32 rounded-full bg-gradient-to-br from-brand-cyan to-brand-purple flex items-center justify-center text-3xl md:text-4xl font-headline-xl text-[#131313] font-bold">
                 {profile.codename.substring(0, 2).toUpperCase()}
               </div>
             )}
           </div>
           
-          <h1 className="font-headline-xl text-4xl font-bold mb-2 neon-text-glow">@{profile.codename}</h1>
+          <h1 className="font-headline-xl text-2xl md:text-4xl font-bold mb-2 neon-text-glow break-all">@{profile.codename}</h1>
           
           {profile.bio && (
-            <p className="font-body-md text-on-surface-variant mb-6 text-center mx-auto whitespace-nowrap">{profile.bio}</p>
+            <p className="font-body-md text-on-surface-variant mb-6 text-center mx-auto break-words px-4">{profile.bio}</p>
           )}
 
-          <div className="flex gap-8 mb-8 font-label-mono">
+          <div className="flex gap-4 md:gap-8 mb-6 md:mb-8 font-label-mono flex-wrap justify-center">
             <div className="flex flex-col items-center">
               <span className="text-2xl font-bold text-brand-cyan">{storiesCount || 0}</span>
               <span className="text-xs uppercase text-on-surface-variant">Stories</span>

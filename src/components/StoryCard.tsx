@@ -69,7 +69,9 @@ export interface Story {
 
 export default function StoryCard({ story }: { story: Story }) {
   const colorConfig = AURA_COLORS[story.auraColor] || AURA_COLORS.primary;
-  const codename = story.authorId.startsWith("@") ? story.authorId.slice(1) : story.authorId;
+  const rawCodename = story.authorId.startsWith("@") ? story.authorId.slice(1) : story.authorId;
+  const codename = story.isAdminPost ? "admin" : rawCodename;
+  const profileLink = story.isAdminPost ? "/profile/admin" : "/profile/" + rawCodename;
 
   const [reactionCount, setReactionCount] = useState(() => 
     story.reactions.reduce((acc, r) => acc + r.count, 0)
@@ -155,6 +157,7 @@ export default function StoryCard({ story }: { story: Story }) {
             auraDominant={story.authorAuraDominant || "primary"}
             size="sm"
             linkToProfile={true}
+            profileUrl={profileLink}
           />
         </div>
 
@@ -162,8 +165,8 @@ export default function StoryCard({ story }: { story: Story }) {
           {/* Header */}
           <div className="mb-xs flex items-center justify-between">
             <span className={`font-label-mono text-label-mono flex items-center gap-xs ${colorConfig.hex}`}>
-              <Link href={`/profile/${codename}`} className="hover:underline">
-                {story.authorId}
+              <Link href={profileLink} className="hover:underline">
+                {story.isAdminPost ? "@admin" : story.authorId}
               </Link>
               {story.isAdminPost && (
                 <span className="ml-2 px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-gradient-to-r from-brand-cyan to-brand-purple text-[#131313] tracking-wider">ADMIN</span>
