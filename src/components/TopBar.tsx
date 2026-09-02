@@ -43,7 +43,7 @@ export default function TopBar() {
             AURASUS
           </Link>
           <span className="font-label-data text-label-data text-primary-fixed-dim opacity-50 whitespace-nowrap">
-            v0.1.0-DEV // CLOUD // REAL-TIME
+            v0.1.0-DEV
           </span>
         </div>
 

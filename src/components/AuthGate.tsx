@@ -52,13 +52,19 @@ export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGate
           </button>
         </div>
 
-        <div className="flex items-center gap-2 justify-center">
-          <span className="material-symbols-outlined text-sm text-green-400">
-            shield
-          </span>
-          <span className="font-mono text-xs uppercase tracking-wider text-[rgba(194,202,173,0.7)]">
-            Anonymous = ephemeral. Google = persistent across devices.
-          </span>
+        <div className="flex flex-col items-center gap-1 text-center">
+          <div className="flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-[12px] text-green-400">lock</span>
+            <span className="font-label-data text-label-data uppercase tracking-wider text-on-surface-variant/50">
+              Anonymous = session only
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="material-symbols-outlined text-[12px] text-green-400">cloud</span>
+            <span className="font-label-data text-label-data uppercase tracking-wider text-on-surface-variant/50">
+              Google = syncs across devices
+            </span>
+          </div>
         </div>
       </div>
     </div>

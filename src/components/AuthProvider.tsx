@@ -6,6 +6,7 @@ import { fetchProfileAction, migrateAnonymousDataAction } from "@/src/app/action
 import { User } from "@supabase/supabase-js";
 import OnboardingModal from "./OnboardingModal";
 import AuthGate from "./AuthGate";
+import toast from "react-hot-toast";
 
 interface ProfileContextType {
   profile: {
@@ -94,22 +95,37 @@ export default function AuthProvider({
   }, [profile]);
 
   const handleAnonymousSignIn = useCallback(async () => {
-    const supabase = createClient();
-    const { data } = await supabase.auth.signInAnonymously();
-    if (data?.user) {
-      setUser(data.user);
-      setIsAnonymous(true);
-      const hasProfile = await fetchProfile(data.user.id);
-      setNeedsOnboarding(!hasProfile);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error) {
+        console.error("Anonymous sign-in error:", error);
+        toast.error(error.message || "Failed to sign in anonymously. Please try again.");
+        return;
+      }
+      if (data?.user) {
+        setUser(data.user);
+        setIsAnonymous(true);
+        const hasProfile = await fetchProfile(data.user.id);
+        setNeedsOnboarding(!hasProfile);
+      }
+    } catch (err: any) {
+      console.error("Anonymous sign-in failed:", err);
+      toast.error("Connection failed. Please check your internet and try again.");
     }
   }, [fetchProfile]);
 
   const handleGoogleSignIn = useCallback(async () => {
-    const supabase = createClient();
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
+    try {
+      const supabase = createClient();
+      await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+    } catch (err: any) {
+      console.error("Google sign-in failed:", err);
+      toast.error("Google sign-in failed. Please try again.");
+    }
   }, []);
 
   useEffect(() => {

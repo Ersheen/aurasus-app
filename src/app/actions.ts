@@ -29,47 +29,52 @@ export async function checkCodenameAvailability(codename: string) {
  * Called from AuthProvider (client component) so the admin key stays server-side.
  */
 export async function fetchProfileAction(userId: string) {
-  const admin = getAdminClient();
+  try {
+    const admin = getAdminClient();
 
-  const { data, error } = await admin
-    .from("profiles")
-    .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, google_email")
-    .eq("user_id", userId)
-    .single();
+    const { data, error } = await admin
+      .from("profiles")
+      .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, google_email")
+      .eq("user_id", userId)
+      .single();
 
-  if (error || !data) {
-    // If google_email column doesn't exist (42703), retry without it
-    if (error?.code === "42703" || error?.code === "PGRST204" || error?.message?.includes("google_email")) {
-      const { data: data2, error: error2 } = await admin
-        .from("profiles")
-        .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum")
-        .eq("user_id", userId)
-        .single();
-      if (error2 || !data2) return null;
-      return {
-        id: data2.id,
-        codename: data2.codename,
-        avatarUrl: data2.avatar_url,
-        bio: data2.bio,
-        auraDominant: data2.aura_dominant,
-        auraSpectrum: data2.aura_spectrum || {},
-        userId,
-        googleEmail: null,
-      };
+    if (error || !data) {
+      // If google_email column doesn't exist (42703), retry without it
+      if (error?.code === "42703" || error?.code === "PGRST204" || error?.message?.includes("google_email")) {
+        const { data: data2, error: error2 } = await admin
+          .from("profiles")
+          .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum")
+          .eq("user_id", userId)
+          .single();
+        if (error2 || !data2) return null;
+        return {
+          id: data2.id,
+          codename: data2.codename,
+          avatarUrl: data2.avatar_url,
+          bio: data2.bio,
+          auraDominant: data2.aura_dominant,
+          auraSpectrum: data2.aura_spectrum || {},
+          userId,
+          googleEmail: null,
+        };
+      }
+      return null;
     }
+
+    return {
+      id: data.id,
+      codename: data.codename,
+      avatarUrl: data.avatar_url,
+      bio: data.bio,
+      auraDominant: data.aura_dominant,
+      auraSpectrum: data.aura_spectrum || {},
+      userId,
+      googleEmail: data.google_email || null,
+    };
+  } catch (err) {
+    console.error("fetchProfileAction failed:", err);
     return null;
   }
-
-  return {
-    id: data.id,
-    codename: data.codename,
-    avatarUrl: data.avatar_url,
-    bio: data.bio,
-    auraDominant: data.aura_dominant,
-    auraSpectrum: data.aura_spectrum || {},
-    userId,
-    googleEmail: data.google_email || null,
-  };
 }
 
 export async function createProfileAction(formData: FormData) {
