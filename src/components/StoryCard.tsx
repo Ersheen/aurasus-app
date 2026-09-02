@@ -304,8 +304,8 @@ export default function StoryCard({ story }: { story: Story }) {
             />
           ) : (
             <div className="flex flex-col w-full gap-3 mt-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <div className="flex-1 min-w-0 overflow-hidden">
                   <ReactionBar
                     initialReactions={story.reactions}
                     storyId={story.id}
@@ -314,7 +314,7 @@ export default function StoryCard({ story }: { story: Story }) {
                 </div>
                 <button
                   onClick={() => setIsCommentsOpen(!isCommentsOpen)}
-                  className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded border transition-colors touch-manipulation ${isCommentsOpen ? 'bg-brand-cyan/20 border-brand-cyan text-brand-cyan' : 'bg-transparent border-white/10 text-white/50 hover:text-white/80'}`}
+                  className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border transition-colors touch-manipulation ${isCommentsOpen ? 'bg-brand-cyan/20 border-brand-cyan text-brand-cyan' : 'bg-transparent border-white/10 text-white/50 hover:text-white/80'}`}
                 >
                   <span className="material-symbols-outlined text-[14px]">chat_bubble</span>
                   <span className="text-[11px] font-label-mono">{localComments.length}</span>

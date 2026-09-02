@@ -13,46 +13,53 @@ export interface ReactionCount {
 
 const REACTION_CONFIG: Record<
   ReactionType,
-  { label: string; colorClass: string; activeBg: string; activeBorder: string }
+  { label: string; shortLabel: string; colorClass: string; activeBg: string; activeBorder: string }
 > = {
   based: {
     label: "Based",
+    shortLabel: "🔥",
     colorClass: "text-secondary-container",
     activeBg: "bg-secondary-container/10",
     activeBorder: "border-secondary-container/50",
   },
   emotional_damage: {
     label: "Emotional Damage",
+    shortLabel: "💀",
     colorClass: "text-error",
     activeBg: "bg-error/10",
     activeBorder: "border-error/50",
   },
   vibes: {
     label: "Vibes",
+    shortLabel: "✨",
     colorClass: "text-tertiary-fixed",
     activeBg: "bg-tertiary-fixed/10",
     activeBorder: "border-tertiary-fixed/50",
   },
   l: {
     label: "L",
+    shortLabel: "L",
     colorClass: "text-on-surface-variant",
     activeBg: "bg-on-surface-variant/10",
     activeBorder: "border-on-surface-variant/50",
   },
   w: {
     label: "W",
+    shortLabel: "W",
     colorClass: "text-primary-fixed",
     activeBg: "bg-primary-fixed/10",
     activeBorder: "border-primary-fixed/50",
   },
   sus: {
     label: "Sus",
+    shortLabel: "👀",
     colorClass: "text-brand-accent",
     activeBg: "bg-brand-accent/10",
     activeBorder: "border-brand-accent/50",
   },
   acknowledged: {
     label: "Acknowledged",
+    shortLabel: "✓",
     colorClass: "text-brand-cyan",
     activeBg: "bg-brand-cyan/10",
     activeBorder: "border-brand-cyan/50",
@@ -71,21 +78,15 @@ export default function ReactionBar({
   onReactionChange,
 }: ReactionBarProps) {
   const [reactions, setReactions] = useState<ReactionCount[]>(initialReactions);
+  const [showAll, setShowAll] = useState(false);
 
-  const [showPopover, setShowPopover] = useState(false);
-
-  // Only sync from parent when the actual data changes (realtime event),
-  // NOT on every re-render. Preserve local userReacted state from optimistic clicks.
   const serializedInitial = JSON.stringify(
     initialReactions.map((r) => ({ t: r.type, c: r.count }))
   );
 
   useEffect(() => {
     setReactions((prev) => {
-      // Create a map of incoming reactions
       const incomingMap = new Map(initialReactions.map(r => [r.type, r]));
-      
-      // Preserve local reactions that aren't in incoming yet (optimistic)
       const merged = [...initialReactions];
       for (const r of prev) {
         if (!incomingMap.has(r.type) && r.userReacted) {
@@ -97,7 +98,6 @@ export default function ReactionBar({
         const local = prev.find((r) => r.type === incoming.type);
         return {
           ...incoming,
-          // Keep the user's own click state intact
           userReacted: local?.userReacted ?? incoming.userReacted,
         };
       });
@@ -108,18 +108,14 @@ export default function ReactionBar({
       
       return nextState;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serializedInitial]);
 
   const toggleReaction = async (type: ReactionType) => {
-    setShowPopover(false);
-    
     setReactions((current) => {
       const exists = current.some((r) => r.type === type);
       
       let nextState;
       if (!exists) {
-        // Optimistically add it
         nextState = [...current, { type, count: 1, userReacted: true }];
       } else {
         nextState = current.map((r) => {
@@ -145,9 +141,6 @@ export default function ReactionBar({
     try {
       if (storyId) {
         await toggleReactionAction(storyId, type);
-        
-        // Broadcast the update to all other windows to trigger a clean re-fetch!
-        // This perfectly bypasses Postgres replication limitations.
         const { createClient } = await import("@/src/lib/supabase/client");
         const supabase = createClient();
         supabase.channel("realtime_sync").send({
@@ -165,62 +158,59 @@ export default function ReactionBar({
   const visibleTypes = reactions.map(r => r.type);
   const availableTypes = ALL_TYPES.filter(t => !visibleTypes.includes(t));
 
+  // Show reactions with counts first, then default empty ones
+  const reactionsWithCount = reactions.filter(r => r.count > 0 || r.userReacted);
+  const reactionsEmpty = reactions.filter(r => r.count === 0 && !r.userReacted);
+  const displayReactions = showAll ? reactions : [...reactionsWithCount, ...reactionsEmpty.slice(0, 3)];
+
   return (
-    <div className="flex flex-wrap gap-1.5 relative">
-      {reactions.map((reaction) => {
+    <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
+      {displayReactions.map((reaction) => {
         const config = REACTION_CONFIG[reaction.type];
         if (!config) return null;
-
         const isActive = reaction.userReacted;
 
         return (
           <button
             key={reaction.type}
             onClick={() => toggleReaction(reaction.type)}
-            className={`flex cursor-pointer items-center gap-1 border px-2 py-1 font-label-data text-label-data transition-all duration-200 hover:scale-105 touch-manipulation ${
+            title={config.label}
+            className={`flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 font-label-data text-label-data transition-all duration-200 active:scale-95 touch-manipulation ${
               isActive
-                ? `${config.activeBg} ${config.activeBorder} shadow-sm`
-                : "border-outline-variant/30 bg-surface-container hover:border-outline-variant hover:shadow-sm"
+                ? `${config.activeBg} ${config.activeBorder}`
+                : "border-outline-variant/20 bg-surface-container-high/50 hover:border-outline-variant/50"
             }`}
           >
-            <span className={config.colorClass}>{config.label}</span>
-            <span
-              className={isActive ? config.colorClass : "text-on-surface-variant"}
-            >
-              {reaction.count}
-            </span>
+            <span className="text-[13px] leading-none">{config.shortLabel}</span>
+            {reaction.count > 0 && (
+              <span className={isActive ? config.colorClass : "text-on-surface-variant"}>
+                {reaction.count}
+              </span>
+            )}
           </button>
         );
       })}
-      
+
+      {reactionsEmpty.length > 3 && !showAll && (
+        <button
+          onClick={() => setShowAll(true)}
+          className="flex shrink-0 cursor-pointer items-center rounded-full border border-outline-variant/20 bg-surface-container-high/50 px-2 py-1 font-label-data text-label-data text-on-surface-variant/50 transition-all hover:border-outline-variant/50 touch-manipulation"
+        >
+          +{reactionsEmpty.length - 3}
+        </button>
+      )}
+
       {/* Add Reaction Button & Popover */}
       {availableTypes.length > 0 && (
-        <div className="relative">
+        <div className="relative shrink-0">
           <button 
-            onClick={() => setShowPopover(!showPopover)}
-            className="flex cursor-pointer h-8 w-8 items-center justify-center border border-outline-variant/30 bg-surface-container rounded transition-all duration-200 hover:scale-105 hover:border-outline-variant touch-manipulation"
+            onClick={() => setShowAll(!showAll)}
+            className="flex cursor-pointer h-8 w-8 items-center justify-center rounded-full border border-outline-variant/20 bg-surface-container-high/50 transition-all duration-200 hover:border-outline-variant/50 touch-manipulation"
           >
             <span className="material-symbols-outlined text-[16px]">
-              add_reaction
+              add
             </span>
           </button>
-          
-          {showPopover && (
-            <div className="absolute top-full right-0 mt-1 z-50 flex flex-col gap-1 border border-outline-variant/50 bg-[#1a1a1a] p-1 shadow-2xl backdrop-blur-xl min-w-[160px] rounded">
-              {availableTypes.map((type) => {
-                const config = REACTION_CONFIG[type];
-                return (
-                  <button
-                    key={type}
-                    onClick={() => toggleReaction(type)}
-                    className="flex w-full items-center gap-2 px-2.5 py-2 text-left font-label-data text-label-data transition-all duration-150 hover:bg-surface-container-highest rounded touch-manipulation"
-                  >
-                    <span className={config.colorClass}>{config.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
       )}
     </div>
