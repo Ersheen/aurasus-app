@@ -17,7 +17,7 @@ export default function TopBar() {
 
   return (
     <header className="fixed top-0 z-50 w-full border-b border-outline-variant bg-surface/80 shadow-[0_0_15px_rgba(182,247,0,0.15)] backdrop-blur-md">
-      <div className="flex h-16 items-center justify-between px-4 md:px-6">
+      <div className="flex h-16 items-center justify-between px-4 md:hidden">
         <div className="w-10" />
         <Link href="/" className="font-headline-lg-mobile text-headline-lg-mobile tracking-tighter text-primary italic uppercase cursor-pointer text-center min-w-[120px]">
           AURASUS
@@ -39,11 +39,11 @@ export default function TopBar() {
 
       <div className="hidden h-16 items-center justify-between px-6 md:flex">
         <div className="flex items-center gap-sm">
-          <Link href="/" className="font-headline-lg text-headline-lg tracking-tighter text-primary italic uppercase cursor-pointer">
+          <Link href="/" className="font-headline-lg text-headline-lg tracking-tighter text-primary italic uppercase cursor-pointer whitespace-nowrap">
             AURASUS
           </Link>
-          <span className="font-label-data text-label-data text-primary-fixed-dim opacity-50">
-            v0.1.0-DEV
+          <span className="font-label-data text-label-data text-primary-fixed-dim opacity-50 whitespace-nowrap">
+            v0.1.0-DEV // CLOUD // REAL-TIME
           </span>
         </div>
 

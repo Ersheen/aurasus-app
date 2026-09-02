@@ -166,7 +166,7 @@ export default function ReactionBar({
   const availableTypes = ALL_TYPES.filter(t => !visibleTypes.includes(t));
 
   return (
-    <div className="flex flex-wrap gap-1.5 relative px-0.5">
+    <div className="flex flex-wrap gap-1.5 relative">
       {reactions.map((reaction) => {
         const config = REACTION_CONFIG[reaction.type];
         if (!config) return null;
@@ -198,22 +198,22 @@ export default function ReactionBar({
         <div className="relative">
           <button 
             onClick={() => setShowPopover(!showPopover)}
-            className="flex cursor-pointer h-full items-center gap-1 border border-outline-variant/30 bg-surface-container px-2 py-1 font-label-data text-label-data text-on-surface transition-colors hover:border-outline-variant"
+            className="flex cursor-pointer h-8 w-8 items-center justify-center border border-outline-variant/30 bg-surface-container rounded transition-all duration-200 hover:scale-105 hover:border-outline-variant touch-manipulation"
           >
-            <span className="material-symbols-outlined text-[14px]">
+            <span className="material-symbols-outlined text-[16px]">
               add_reaction
             </span>
           </button>
           
           {showPopover && (
-            <div className="absolute top-full left-0 mt-1 z-50 flex flex-col gap-1 border border-outline-variant/50 bg-[#1a1a1a] p-1 shadow-2xl backdrop-blur-xl min-w-[150px]">
+            <div className="absolute top-full right-0 mt-1 z-50 flex flex-col gap-1 border border-outline-variant/50 bg-[#1a1a1a] p-1 shadow-2xl backdrop-blur-xl min-w-[160px] rounded">
               {availableTypes.map((type) => {
                 const config = REACTION_CONFIG[type];
                 return (
                   <button
                     key={type}
                     onClick={() => toggleReaction(type)}
-                    className="flex w-full items-center gap-2 px-2 py-1.5 text-left font-label-data text-label-data transition-colors hover:bg-surface-container-highest"
+                    className="flex w-full items-center gap-2 px-2.5 py-2 text-left font-label-data text-label-data transition-all duration-150 hover:bg-surface-container-highest rounded touch-manipulation"
                   >
                     <span className={config.colorClass}>{config.label}</span>
                   </button>

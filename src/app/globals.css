@@ -558,9 +558,8 @@ body {
 }
 
 /* Prevent horizontal overflow on mobile */
-html, body {
+html {
   overflow-x: hidden;
-  max-width: 100vw;
 }
 
 /* Smoother touch scrolling */
@@ -571,7 +570,7 @@ html, body {
   }
 
   body {
-    overscroll-behavior: none;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
@@ -581,11 +580,4 @@ html, body {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-/* Touch-friendly tap targets - minimum 44px */
-@media (max-width: 768px) {
-  button, a, [role="button"] {
-    min-height: 28px;
-  }
 }

@@ -164,24 +164,24 @@ export default function StoryCard({ story }: { story: Story }) {
         <div className="flex-1 overflow-hidden">
           {/* Header */}
           <div className="mb-xs flex items-center justify-between">
-            <span className={`font-label-mono text-label-mono flex items-center gap-xs ${colorConfig.hex}`}>
-              <Link href={profileLink} className="hover:underline">
+            <span className={`font-label-mono text-label-mono flex items-center gap-xs ${colorConfig.hex} min-w-0 flex-1`}>
+              <Link href={profileLink} className="hover:underline truncate block min-w-0">
                 {story.isAdminPost ? "@admin" : story.authorId}
               </Link>
               {story.isAdminPost && (
-                <span className="ml-2 px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-gradient-to-r from-brand-cyan to-brand-purple text-[#131313] tracking-wider">ADMIN</span>
+                <span className="ml-2 px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-gradient-to-r from-brand-cyan to-brand-purple text-[#131313] tracking-wider shrink-0">ADMIN</span>
               )}
               {story.isMine && (
-                <span className="rounded bg-surface-container-highest px-1 py-0.5 text-[10px] uppercase text-on-surface-variant">
+                <span className="rounded bg-surface-container-highest px-1 py-0.5 text-[10px] uppercase text-on-surface-variant shrink-0">
                   (You)
                 </span>
               )}
             </span>
-            <div className="flex items-center gap-sm">
+            <div className="flex items-center gap-xs shrink-0">
               {story.isPhantom && story.phantomExpiresAt && (
                 <PhantomTimer expiresAt={story.phantomExpiresAt} onExpired={() => {}} />
               )}
-              <span className="font-label-data text-label-data text-on-surface-variant">
+              <span className="font-label-data text-label-data text-on-surface-variant whitespace-nowrap">
                 {story.timestamp}
               </span>
               {story.isMine && (
@@ -204,7 +204,7 @@ export default function StoryCard({ story }: { story: Story }) {
                       if (!isDeleted) setIsDeleting(false);
                     });
                   }}
-                  className={`ml-2 flex items-center justify-center transition-colors cursor-pointer ${isDeleting ? "text-on-surface-variant/50 cursor-not-allowed" : "text-on-surface-variant hover:text-error"}`}
+                  className={`ml-1 flex items-center justify-center transition-colors cursor-pointer ${isDeleting ? "text-on-surface-variant/50 cursor-not-allowed" : "text-on-surface-variant hover:text-error"}`}
                   aria-label="Delete story"
                   title="Delete story"
                   disabled={isDeleting}
@@ -297,27 +297,27 @@ export default function StoryCard({ story }: { story: Story }) {
           )}
 
           {story.isAdminPost ? (
-            <AcknowledgeButton 
-              storyId={story.id} 
-              initialCount={story.reactions.filter(r => r.type === 'acknowledged').reduce((a, r) => a + r.count, 0)} 
-              initialAcknowledged={story.reactions.some(r => r.type === 'acknowledged' && r.userReacted)} 
+            <AcknowledgeButton
+              storyId={story.id}
+              initialCount={story.reactions.filter(r => r.type === 'acknowledged').reduce((a, r) => a + r.count, 0)}
+              initialAcknowledged={story.reactions.some(r => r.type === 'acknowledged' && r.userReacted)}
             />
           ) : (
-            <div className="flex flex-col w-full gap-4">
-              <div className="flex items-center gap-4">
-                <div className="flex-1">
-                  <ReactionBar 
-                    initialReactions={story.reactions} 
-                    storyId={story.id} 
+            <div className="flex flex-col w-full gap-3 mt-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex-1 min-w-0">
+                  <ReactionBar
+                    initialReactions={story.reactions}
+                    storyId={story.id}
                     onReactionChange={setReactionCount}
                   />
                 </div>
-                <button 
+                <button
                   onClick={() => setIsCommentsOpen(!isCommentsOpen)}
-                  className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-full border transition-colors ${isCommentsOpen ? 'bg-brand-cyan/20 border-brand-cyan text-brand-cyan' : 'bg-transparent border-white/10 text-white/50 hover:text-white/80'}`}
+                  className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded border transition-colors touch-manipulation ${isCommentsOpen ? 'bg-brand-cyan/20 border-brand-cyan text-brand-cyan' : 'bg-transparent border-white/10 text-white/50 hover:text-white/80'}`}
                 >
-                  <span className="material-symbols-outlined text-[16px]">chat_bubble</span>
-                  <span className="text-xs font-label-mono">{localComments.length}</span>
+                  <span className="material-symbols-outlined text-[14px]">chat_bubble</span>
+                  <span className="text-[11px] font-label-mono">{localComments.length}</span>
                 </button>
               </div>
 
