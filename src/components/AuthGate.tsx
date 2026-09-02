@@ -3,9 +3,11 @@
 interface AuthGateProps {
   onAnonymousSignIn: () => void;
   onGoogleSignIn: () => void;
+  isLoading?: boolean;
+  error?: string | null;
 }
 
-export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGateProps) {
+export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn, isLoading, error }: AuthGateProps) {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-[#131313]/90 backdrop-blur-md p-4 overflow-y-auto">
       <div className="glass-card w-full max-w-[420px] p-8 flex flex-col gap-6 onboarding-step shadow-2xl border border-brand-cyan/30 rounded-2xl relative overflow-hidden mx-auto my-auto">
@@ -21,13 +23,30 @@ export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGate
           </p>
         </div>
 
+        {error && (
+          <div className="flex items-start gap-2 border border-error/40 bg-error/10 p-3 rounded text-error text-xs font-label-mono">
+            <span className="material-symbols-outlined text-[16px] shrink-0">error</span>
+            <span className="break-words">{error}</span>
+          </div>
+        )}
+
         <div className="flex flex-col gap-3 w-full">
           <button
             onClick={onAnonymousSignIn}
-            className="w-full py-3 font-bold glitch-hover flex items-center justify-center gap-2 rounded transition-all duration-200 cursor-pointer bg-[#bcff00] text-[#131313] hover:bg-[#d4ff2a] active:scale-95"
+            disabled={isLoading}
+            className="w-full py-3 font-bold glitch-hover flex items-center justify-center gap-2 rounded transition-all duration-200 cursor-pointer bg-[#bcff00] text-[#131313] hover:bg-[#d4ff2a] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            <span className="material-symbols-outlined text-[18px]">fingerprint</span>
-            Enter Anonymously
+            {isLoading ? (
+              <>
+                <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>
+                Connecting...
+              </>
+            ) : (
+              <>
+                <span className="material-symbols-outlined text-[18px]">fingerprint</span>
+                Enter Anonymously
+              </>
+            )}
           </button>
 
           <div className="flex items-center gap-3 w-full">
@@ -40,7 +59,8 @@ export default function AuthGate({ onAnonymousSignIn, onGoogleSignIn }: AuthGate
 
           <button
             onClick={onGoogleSignIn}
-            className="w-full py-3 font-bold glitch-hover flex items-center justify-center gap-2 rounded transition-all duration-200 cursor-pointer bg-[#2a2a2a] text-[#e5e2e1] hover:bg-[#3a3a3a] active:scale-95"
+            disabled={isLoading}
+            className="w-full py-3 font-bold glitch-hover flex items-center justify-center gap-2 rounded transition-all duration-200 cursor-pointer bg-[#2a2a2a] text-[#e5e2e1] hover:bg-[#3a3a3a] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />

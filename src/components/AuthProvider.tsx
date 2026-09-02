@@ -46,18 +46,23 @@ export default function AuthProvider({
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [isAnonymous, setIsAnonymous] = useState(false);
 
-  const fetchProfile = useCallback(async (userId: string) => {
-    // Use server action so the admin client (SUPABASE_SERVICE_ROLE_KEY)
-    // stays server-side and never leaks to the client bundle.
-    const result = await fetchProfileAction(userId);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
-    if (!result) {
+  const fetchProfile = useCallback(async (userId: string) => {
+    try {
+      const result = await fetchProfileAction(userId);
+      if (!result) {
+        setProfile(null);
+        return false;
+      }
+      setProfile(result);
+      return true;
+    } catch (err) {
+      console.error("fetchProfile failed:", err);
       setProfile(null);
       return false;
     }
-
-    setProfile(result);
-    return true;
   }, []);
 
   const refreshProfile = useCallback(async () => {
@@ -95,25 +100,54 @@ export default function AuthProvider({
   }, [profile]);
 
   const handleAnonymousSignIn = useCallback(async () => {
+    if (isSigningIn) return;
+    setIsSigningIn(true);
+    setAuthError(null);
+
     try {
       const supabase = createClient();
       const { data, error } = await supabase.auth.signInAnonymously();
+
       if (error) {
         console.error("Anonymous sign-in error:", error);
-        toast.error(error.message || "Failed to sign in anonymously. Please try again.");
+        const msg = error.message?.includes("not enabled")
+          ? "Anonymous sign-in is not enabled. Enable it in Supabase → Auth → Providers."
+          : (error.message || "Failed to sign in anonymously.");
+        setAuthError(msg);
+        toast.error(msg);
+        setIsSigningIn(false);
         return;
       }
-      if (data?.user) {
-        setUser(data.user);
-        setIsAnonymous(true);
+
+      if (!data?.user) {
+        const msg = "Sign-in succeeded but no user was returned. Please try again.";
+        setAuthError(msg);
+        toast.error(msg);
+        setIsSigningIn(false);
+        return;
+      }
+
+      setUser(data.user);
+      setIsAnonymous(true);
+
+      // Try to fetch profile, but if it fails the user can still onboard
+      try {
         const hasProfile = await fetchProfile(data.user.id);
         setNeedsOnboarding(!hasProfile);
+      } catch (profileErr) {
+        console.error("Profile fetch after sign-in failed:", profileErr);
+        setNeedsOnboarding(true);
       }
+
+      setIsSigningIn(false);
     } catch (err: any) {
-      console.error("Anonymous sign-in failed:", err);
-      toast.error("Connection failed. Please check your internet and try again.");
+      console.error("Anonymous sign-in crashed:", err);
+      const msg = err?.message || "Connection failed. Please try again.";
+      setAuthError(msg);
+      toast.error(msg);
+      setIsSigningIn(false);
     }
-  }, [fetchProfile]);
+  }, [fetchProfile, isSigningIn]);
 
   const handleGoogleSignIn = useCallback(async () => {
     try {
@@ -287,6 +321,8 @@ export default function AuthProvider({
     <AuthGate
       onAnonymousSignIn={handleAnonymousSignIn}
       onGoogleSignIn={handleGoogleSignIn}
+      isLoading={isSigningIn}
+      error={authError}
     />
   );
 }
