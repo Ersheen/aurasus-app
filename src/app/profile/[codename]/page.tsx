@@ -176,8 +176,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
     });
 
   return (
-    <div className="min-h-screen bg-[#131313] text-[#e5e2e1] p-4 md:p-8">
-      <div className="max-w-4xl mx-auto flex flex-col gap-6 md:gap-8">
+    <div className="min-h-screen bg-[#131313] text-[#e5e2e1] px-3 py-4 md:px-8 md:py-8">
+      <div className="max-w-4xl mx-auto flex flex-col gap-4 md:gap-8">
         
         {/* Profile Header */}
         <div className="glass-card p-5 md:p-8 rounded-3xl relative overflow-hidden flex flex-col items-center text-center border border-brand-cyan/20">

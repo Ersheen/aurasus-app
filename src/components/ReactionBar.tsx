@@ -166,7 +166,7 @@ export default function ReactionBar({
   const availableTypes = ALL_TYPES.filter(t => !visibleTypes.includes(t));
 
   return (
-    <div className="flex flex-wrap gap-2 relative">
+    <div className="flex flex-wrap gap-1.5 relative px-0.5">
       {reactions.map((reaction) => {
         const config = REACTION_CONFIG[reaction.type];
         if (!config) return null;
@@ -177,10 +177,10 @@ export default function ReactionBar({
           <button
             key={reaction.type}
             onClick={() => toggleReaction(reaction.type)}
-            className={`flex cursor-pointer items-center gap-1 border px-2 py-1 font-label-data text-label-data transition-colors ${
+            className={`flex cursor-pointer items-center gap-1 border px-2 py-1 font-label-data text-label-data transition-all duration-200 hover:scale-105 touch-manipulation ${
               isActive
-                ? `${config.activeBg} ${config.activeBorder}`
-                : "border-outline-variant/30 bg-surface-container hover:border-outline-variant"
+                ? `${config.activeBg} ${config.activeBorder} shadow-sm`
+                : "border-outline-variant/30 bg-surface-container hover:border-outline-variant hover:shadow-sm"
             }`}
           >
             <span className={config.colorClass}>{config.label}</span>

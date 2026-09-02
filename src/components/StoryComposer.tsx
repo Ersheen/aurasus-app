@@ -36,6 +36,16 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
   const show = isOpen && !isClosing;
 
   const [mode, setMode] = useState<"text" | "voice">("text");
+
+  // Force mobile-friendly modal sizing
+  useEffect(() => {
+    if (show) {
+      const modal = document.querySelector('[data-modal="composer"]');
+      if (modal) {
+        modal.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }, [show]);
   const [text, setText] = useState("");
   const [pitch, setPitch] = useState(50);
   const [effect, setEffect] = useState<DistortionEffect>("cyber");

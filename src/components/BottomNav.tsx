@@ -20,7 +20,7 @@ export default function BottomNav() {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 z-50 flex h-20 w-full items-center justify-around rounded-t-xl bg-surface/90 px-4 pb-4 shadow-[0_-5px_20px_rgba(0,0,0,0.5)] backdrop-blur-xl md:hidden">
+    <nav className="fixed bottom-0 left-0 z-50 flex h-20 w-full items-center justify-around rounded-t-xl bg-surface/90 px-4 pb-safe shadow-[0_-5px_20px_rgba(0,0,0,0.5)] backdrop-blur-xl md:hidden">
       {dynamicNavItems.map((item) => {
         const isActive =
           pathname === item.href || pathname.startsWith(item.href + "/");

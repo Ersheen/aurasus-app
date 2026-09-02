@@ -17,13 +17,13 @@ export default function TopBar() {
 
   return (
     <header className="fixed top-0 z-50 w-full border-b border-outline-variant bg-surface/80 shadow-[0_0_15px_rgba(182,247,0,0.15)] backdrop-blur-md">
-      <div className="flex h-16 items-center justify-between px-md md:hidden">
+      <div className="flex h-16 items-center justify-between px-4 md:px-6">
         <div className="w-10" />
-        <Link href="/" className="font-headline-lg-mobile text-headline-lg-mobile tracking-tighter text-primary italic uppercase cursor-pointer">
+        <Link href="/" className="font-headline-lg-mobile text-headline-lg-mobile tracking-tighter text-primary italic uppercase cursor-pointer text-center min-w-[120px]">
           AURASUS
         </Link>
         {profile ? (
-          <Link href={`/profile/${profile.codename}`} className="flex h-8 w-8 items-center justify-center rounded-full overflow-hidden border border-outline-variant transition-colors hover:border-primary">
+          <Link href={`/profile/${profile.codename}`} className="flex h-8 w-8 items-center justify-center rounded-full overflow-hidden border border-outline-variant transition-colors hover:border-primary flex-shrink-0">
             {profile.avatarUrl ? (
               <img src={profile.avatarUrl} alt={profile.codename} className="h-full w-full object-cover" />
             ) : (
@@ -31,13 +31,13 @@ export default function TopBar() {
             )}
           </Link>
         ) : (
-          <button className="cursor-pointer text-on-surface-variant transition-colors duration-200 hover:text-primary active:scale-95">
+          <button className="cursor-pointer text-on-surface-variant transition-colors duration-200 hover:text-primary active:scale-95 p-1">
             <span className="material-symbols-outlined">account_circle</span>
           </button>
         )}
       </div>
 
-      <div className="hidden h-16 items-center justify-between px-md md:flex">
+      <div className="hidden h-16 items-center justify-between px-6 md:flex">
         <div className="flex items-center gap-sm">
           <Link href="/" className="font-headline-lg text-headline-lg tracking-tighter text-primary italic uppercase cursor-pointer">
             AURASUS
