@@ -20,7 +20,7 @@ export default function SideNav() {
 
   const dynamicNavItems = [
     ...NAV_ITEMS,
-    { href: profile ? `/profile/${profile.codename}` : "/profile", label: "Profile", icon: "person" }
+    { href: profile ? `/profile/${profile.codename}` : "/feed", label: "Profile", icon: "person" }
   ];
 
   return (

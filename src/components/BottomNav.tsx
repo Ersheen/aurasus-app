@@ -16,7 +16,7 @@ export default function BottomNav() {
 
   const dynamicNavItems = [
     ...NAV_ITEMS,
-    { href: profile ? `/profile/${profile.codename}` : "/profile", label: "Profile", icon: "person", isProfile: true }
+    { href: profile ? `/profile/${profile.codename}` : "/feed", label: "Profile", icon: "person", isProfile: true }
   ];
 
   return (
