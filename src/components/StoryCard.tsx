@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
 import ReactionBar, { ReactionCount } from "./ReactionBar";
 import ProfileCard from "./ProfileCard";
 import PhantomTimer, { getPhantomDecayClass } from "./PhantomTimer";
@@ -162,21 +161,18 @@ export default function StoryCard({ story }: { story: Story }) {
         </div>
 
         <div className="flex-1 min-w-0 overflow-hidden">
-          {/* Header */}
+          {/* Header — meta row: admin badge, mine badge, phantom timer, timestamp, delete */}
           <div className="mb-0.5 md:mb-xs flex items-center justify-between gap-1 min-w-0">
-            <span className={`font-label-mono text-label-mono flex items-center gap-xs ${colorConfig.hex} min-w-0 flex-1`}>
-              <Link href={profileLink} className="hover:underline truncate block min-w-0">
-                {story.isAdminPost ? "@admin" : story.authorId}
-              </Link>
+            <div className="flex items-center gap-1 min-w-0 flex-1">
               {story.isAdminPost && (
-                <span className="ml-2 px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-gradient-to-r from-brand-cyan to-brand-purple text-[#131313] tracking-wider shrink-0">ADMIN</span>
+                <span className="px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-gradient-to-r from-brand-cyan to-brand-purple text-[#131313] tracking-wider shrink-0">ADMIN</span>
               )}
               {story.isMine && (
                 <span className="rounded bg-surface-container-highest px-1 py-0.5 text-[10px] uppercase text-on-surface-variant shrink-0">
                   (You)
                 </span>
               )}
-            </span>
+            </div>
             <div className="flex items-center gap-xs shrink-0">
               {story.isPhantom && story.phantomExpiresAt && (
                 <PhantomTimer expiresAt={story.phantomExpiresAt} onExpired={() => {}} />
