@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, createContext, useContext, useCallback } from "react";
+import { useEffect, useState, useRef, createContext, useContext, useCallback } from "react";
 import { createClient } from "@/src/lib/supabase/client";
 import { fetchProfileAction, migrateAnonymousDataAction } from "@/src/app/actions";
 import { User } from "@supabase/supabase-js";
@@ -48,6 +48,10 @@ export default function AuthProvider({
 
   const [authError, setAuthError] = useState<string | null>(null);
   const [isSigningIn, setIsSigningIn] = useState(false);
+  // Ref to prevent onAuthStateChange from duplicating work done by
+  // handleAnonymousSignIn — the listener fires for every auth event
+  // including ones we trigger ourselves.
+  const signInInProgress = useRef(false);
 
   const fetchProfile = useCallback(async (userId: string) => {
     try {
@@ -103,6 +107,7 @@ export default function AuthProvider({
     if (isSigningIn) return;
     setIsSigningIn(true);
     setAuthError(null);
+    signInInProgress.current = true;
 
     try {
       const supabase = createClient();
@@ -115,6 +120,7 @@ export default function AuthProvider({
           : (error.message || "Failed to sign in anonymously.");
         setAuthError(msg);
         toast.error(msg);
+        signInInProgress.current = false;
         setIsSigningIn(false);
         return;
       }
@@ -123,28 +129,34 @@ export default function AuthProvider({
         const msg = "Sign-in succeeded but no user was returned. Please try again.";
         setAuthError(msg);
         toast.error(msg);
+        signInInProgress.current = false;
         setIsSigningIn(false);
         return;
       }
 
-      setUser(data.user);
-      setIsAnonymous(true);
-
-      // Try to fetch profile, but if it fails the user can still onboard
+      // Fetch profile FIRST — do not set user/needsOnboarding until we know
+      // whether the user already has a profile.  This avoids a flash where
+      // user is set but needsOnboarding is false and profile is null.
+      let hasProfile = false;
       try {
-        const hasProfile = await fetchProfile(data.user.id);
-        setNeedsOnboarding(!hasProfile);
+        hasProfile = await fetchProfile(data.user.id);
       } catch (profileErr) {
         console.error("Profile fetch after sign-in failed:", profileErr);
-        setNeedsOnboarding(true);
       }
 
+      // Batch all state updates in one synchronous block so React 18
+      // merges them into a single re-render with consistent state.
+      setUser(data.user);
+      setIsAnonymous(true);
+      setNeedsOnboarding(!hasProfile);
+      signInInProgress.current = false;
       setIsSigningIn(false);
     } catch (err: any) {
       console.error("Anonymous sign-in crashed:", err);
       const msg = err?.message || "Connection failed. Please try again.";
       setAuthError(msg);
       toast.error(msg);
+      signInInProgress.current = false;
       setIsSigningIn(false);
     }
   }, [fetchProfile, isSigningIn]);
@@ -222,12 +234,17 @@ export default function AuthProvider({
         // happen AFTER the initial render.
         const { data: { subscription: sub } } = supabase.auth.onAuthStateChange(async (event, session) => {
           if (isCancelled) return;
+
+          // When handleAnonymousSignIn (or handleGoogleSignIn) is in
+          // progress we already manage all state updates.  Skip to avoid
+          // a duplicate race that creates an intermediate render with an
+          // inconsistent profile / needsOnboarding combination.
+          if (signInInProgress.current) return;
+
           const user = session?.user || null;
 
           if (user) {
             const anon = user.is_anonymous || false;
-            setUser(user);
-            setIsAnonymous(anon);
 
             if (event === "SIGNED_IN") {
               // Check if there's anonymous data to migrate (from Link Google flow)
@@ -242,8 +259,16 @@ export default function AuthProvider({
                 }
               }
 
+              // Fetch profile first, then batch all state updates so
+              // React merges them into a single consistent render.
               const hasProfile = await fetchProfile(user.id);
+              setUser(user);
+              setIsAnonymous(anon);
               setNeedsOnboarding(!hasProfile);
+            } else {
+              // TOKEN_REFRESHED, INITIAL_SESSION etc. — just sync user state
+              setUser(user);
+              setIsAnonymous(anon);
             }
           } else {
             setUser(null);
