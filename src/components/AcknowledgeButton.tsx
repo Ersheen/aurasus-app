@@ -40,17 +40,18 @@ export default function AcknowledgeButton({
     <button
       onClick={handleAcknowledge}
       disabled={loading}
-      className={`mt-md flex items-center gap-xs rounded-full px-sm py-xs font-label-mono text-xs uppercase tracking-wider transition-colors ${
+      className={`mt-xs md:mt-md flex items-center gap-xs rounded-full px-xs py-0.5 md:px-sm md:py-xs font-label-mono text-xs md:text-xs uppercase tracking-wider transition-colors ${
         acknowledged
           ? "bg-brand-cyan text-black"
           : "border border-brand-cyan text-brand-cyan hover:bg-brand-cyan/10"
       }`}
     >
-      <span className="material-symbols-outlined text-[16px]">
+      <span className="material-symbols-outlined text-[14px] md:text-[16px]">
         {acknowledged ? "check_circle" : "radio_button_unchecked"}
       </span>
-      <span>{acknowledged ? "Acknowledged ✓" : "Acknowledge"}</span>
-      <span className="ml-xs rounded bg-black/10 px-1 py-0.5 text-[10px]">
+      <span className="hidden xs:inline md:inline">{acknowledged ? "Acked ✓" : "Ack"}</span>
+      <span className="xs:hidden md:inline">Ack</span>
+      <span className="ml-0.5 md:ml-xs rounded bg-black/10 px-1 py-0.5 text-[10px] md:text-[10px]">
         {count}
       </span>
     </button>

@@ -142,13 +142,13 @@ export default function StoryCard({ story }: { story: Story }) {
 
   return (
     <SignalFlare flareLevel={story.signalFlare || "none"}>
-      <article id={`story-${story.id}`} className={`glass-card group relative p-md transition-colors duration-300 hover:bg-surface-container-low ${story.isPhantom && story.phantomExpiresAt ? getPhantomDecayClass(story.phantomExpiresAt) : ""} ${story.isAdminPost ? "border-l-4 border-[#00f0ff] shadow-[0_0_30px_rgba(0,240,255,0.3)]" : ""}`}>
+      <article id={`story-${story.id}`} className={`glass-card group relative p-3 md:p-md transition-colors duration-300 hover:bg-surface-container-low ${story.isPhantom && story.phantomExpiresAt ? getPhantomDecayClass(story.phantomExpiresAt) : ""} ${story.isAdminPost ? "border-l-4 border-[#00f0ff] shadow-[0_0_30px_rgba(0,240,255,0.3)]" : ""}`}>
         {/* Index Badge */}
-        <div className="absolute -left-2 top-4 origin-left -rotate-90 transform font-label-data text-label-data text-on-surface-variant/30 z-10">
+        <div className="absolute -left-2 top-4 origin-left -rotate-90 transform font-label-data text-label-data text-on-surface-variant/30 z-10 hidden md:block">
           {story.index}
         </div>
 
-      <div className="flex items-start gap-md">
+      <div className="flex items-start gap-2 md:gap-md">
         {/* Profile Card */}
         <div className="shrink-0">
           <ProfileCard
@@ -161,9 +161,9 @@ export default function StoryCard({ story }: { story: Story }) {
           />
         </div>
 
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 min-w-0 overflow-hidden">
           {/* Header */}
-          <div className="mb-xs flex items-center justify-between">
+          <div className="mb-0.5 md:mb-xs flex items-center justify-between gap-1 min-w-0">
             <span className={`font-label-mono text-label-mono flex items-center gap-xs ${colorConfig.hex} min-w-0 flex-1`}>
               <Link href={profileLink} className="hover:underline truncate block min-w-0">
                 {story.isAdminPost ? "@admin" : story.authorId}
@@ -224,17 +224,17 @@ export default function StoryCard({ story }: { story: Story }) {
                 threshold={story.RevealThreshold || 10}
               />
             ) : (
-              <div className="mb-md">
-                <p className="font-body-md text-on-surface break-all whitespace-pre-wrap">
+              <div className="mb-2 md:mb-md">
+                <p className="font-body-sm md:font-body-md text-on-surface break-all whitespace-pre-wrap">
                   {story.content}
                 </p>
                 {story.imageUrl && (
-                  <div className="mt-4 rounded-lg overflow-hidden border border-brand-cyan/20 relative w-full h-auto max-h-[500px]">
+                  <div className="mt-2 md:mt-4 rounded-lg overflow-hidden border border-brand-cyan/20 relative w-full h-auto max-h-[400px] md:max-h-[500px]">
                     {story.imageUrl.match(/\.(mp4|webm|ogg)$/i) ? (
-                      <video src={story.imageUrl} controls className="w-full h-auto object-contain max-h-[500px] bg-black/40" />
+                      <video src={story.imageUrl} controls className="w-full h-auto object-contain max-h-[400px] md:max-h-[500px] bg-black/40" />
                     ) : (
                       /* eslint-disable-next-line @next/next/no-img-element */
-                      <img src={story.imageUrl} alt="Post attachment" className="w-full h-auto object-contain max-h-[500px] bg-black/40" />
+                      <img src={story.imageUrl} alt="Post attachment" className="w-full h-auto object-contain max-h-[400px] md:max-h-[500px] bg-black/40" />
                     )}
                   </div>
                 )}
@@ -243,7 +243,7 @@ export default function StoryCard({ story }: { story: Story }) {
           )}
 
           {story.type === "audio" && (
-            <div className="relative mb-md flex items-center gap-md overflow-hidden border border-outline-variant/20 bg-surface-container-lowest p-sm">
+            <div className="relative mb-2 md:mb-md flex items-center gap-2 md:gap-md overflow-hidden border border-outline-variant/20 bg-surface-container-lowest p-2 md:p-sm">
               {/* Decorative Glitch Background */}
               <div
                 className="pointer-events-none absolute inset-0 opacity-20"
@@ -260,7 +260,7 @@ export default function StoryCard({ story }: { story: Story }) {
 
               <button
                 onClick={togglePlayback}
-                className={`z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-none border-2 bg-transparent transition-colors ${colorConfig.hex} border-current hover:bg-current hover:text-black`}
+                className={`z-10 flex h-8 w-8 md:h-10 md:w-10 cursor-pointer items-center justify-center rounded-none border-2 bg-transparent transition-colors ${colorConfig.hex} border-current hover:bg-current hover:text-black shrink-0`}
               >
                 <span
                   className="material-symbols-outlined"
@@ -270,7 +270,7 @@ export default function StoryCard({ story }: { story: Story }) {
                 </span>
               </button>
 
-              <div className="z-10 flex h-8 flex-1 items-end gap-[2px]">
+              <div className="z-10 flex h-6 md:h-8 flex-1 items-end gap-[2px] overflow-hidden">
                 {/* Visualizer bars */}
                 {[0.1, 0.3, 0.2, 0.5, 0.1, 0.4, 0.2, 0.6, 0.1, 0.3, 0.2, 0.5, 0.1, 0.4, 0.2].map(
                   (delay, i) => (
@@ -303,9 +303,9 @@ export default function StoryCard({ story }: { story: Story }) {
               initialAcknowledged={story.reactions.some(r => r.type === 'acknowledged' && r.userReacted)}
             />
           ) : (
-            <div className="flex flex-col w-full gap-3 mt-2">
-              <div className="flex items-center gap-2">
-                <div className="flex-1 min-w-0 overflow-hidden">
+            <div className="flex flex-col w-full gap-2 md:gap-3 mt-1 md:mt-2">
+              <div className="flex items-center gap-1.5 md:gap-2 min-w-0">
+                <div className="flex-1 min-w-0">
                   <ReactionBar
                     initialReactions={story.reactions}
                     storyId={story.id}
@@ -314,10 +314,10 @@ export default function StoryCard({ story }: { story: Story }) {
                 </div>
                 <button
                   onClick={() => setIsCommentsOpen(!isCommentsOpen)}
-                  className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border transition-colors touch-manipulation ${isCommentsOpen ? 'bg-brand-cyan/20 border-brand-cyan text-brand-cyan' : 'bg-transparent border-white/10 text-white/50 hover:text-white/80'}`}
+                  className={`shrink-0 flex items-center gap-1 md:gap-1.5 px-2 py-1 md:px-2.5 md:py-1.5 rounded-full border transition-colors touch-manipulation ${isCommentsOpen ? 'bg-brand-cyan/20 border-brand-cyan text-brand-cyan' : 'bg-transparent border-white/10 text-white/50 hover:text-white/80'}`}
                 >
-                  <span className="material-symbols-outlined text-[14px]">chat_bubble</span>
-                  <span className="text-[11px] font-label-mono">{localComments.length}</span>
+                  <span className="material-symbols-outlined text-[12px] md:text-[14px]">chat_bubble</span>
+                  <span className="text-[10px] md:text-[11px] font-label-mono">{localComments.length}</span>
                 </button>
               </div>
 

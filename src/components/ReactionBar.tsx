@@ -164,7 +164,7 @@ export default function ReactionBar({
   const displayReactions = showAll ? reactions : [...reactionsWithCount, ...reactionsEmpty.slice(0, 3)];
 
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide">
+    <div className="flex flex-wrap items-center gap-1 md:gap-1.5">
       {displayReactions.map((reaction) => {
         const config = REACTION_CONFIG[reaction.type];
         if (!config) return null;
@@ -175,13 +175,13 @@ export default function ReactionBar({
             key={reaction.type}
             onClick={() => toggleReaction(reaction.type)}
             title={config.label}
-            className={`flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 font-label-data text-label-data transition-all duration-200 active:scale-95 touch-manipulation ${
+            className={`flex shrink-0 cursor-pointer items-center gap-0.5 md:gap-1 rounded-full border px-1.5 py-0.5 md:px-2.5 md:py-1 font-label-data text-label-data transition-all duration-200 active:scale-95 touch-manipulation ${
               isActive
                 ? `${config.activeBg} ${config.activeBorder}`
                 : "border-outline-variant/20 bg-surface-container-high/50 hover:border-outline-variant/50"
             }`}
           >
-            <span className="text-[13px] leading-none">{config.shortLabel}</span>
+            <span className="text-[12px] md:text-[13px] leading-none">{config.shortLabel}</span>
             {reaction.count > 0 && (
               <span className={isActive ? config.colorClass : "text-on-surface-variant"}>
                 {reaction.count}
@@ -194,7 +194,7 @@ export default function ReactionBar({
       {reactionsEmpty.length > 3 && !showAll && (
         <button
           onClick={() => setShowAll(true)}
-          className="flex shrink-0 cursor-pointer items-center rounded-full border border-outline-variant/20 bg-surface-container-high/50 px-2 py-1 font-label-data text-label-data text-on-surface-variant/50 transition-all hover:border-outline-variant/50 touch-manipulation"
+          className="flex shrink-0 cursor-pointer items-center rounded-full border border-outline-variant/20 bg-surface-container-high/50 px-1.5 py-0.5 md:px-2 md:py-1 font-label-data text-label-data text-on-surface-variant/50 transition-all hover:border-outline-variant/50 touch-manipulation"
         >
           +{reactionsEmpty.length - 3}
         </button>
@@ -203,11 +203,11 @@ export default function ReactionBar({
       {/* Add Reaction Button & Popover */}
       {availableTypes.length > 0 && (
         <div className="relative shrink-0">
-          <button 
+          <button
             onClick={() => setShowAll(!showAll)}
-            className="flex cursor-pointer h-8 w-8 items-center justify-center rounded-full border border-outline-variant/20 bg-surface-container-high/50 transition-all duration-200 hover:border-outline-variant/50 touch-manipulation"
+            className="flex cursor-pointer h-6 w-6 md:h-8 md:w-8 items-center justify-center rounded-full border border-outline-variant/20 bg-surface-container-high/50 transition-all duration-200 hover:border-outline-variant/50 touch-manipulation"
           >
-            <span className="material-symbols-outlined text-[16px]">
+            <span className="material-symbols-outlined text-[14px] md:text-[16px]">
               add
             </span>
           </button>

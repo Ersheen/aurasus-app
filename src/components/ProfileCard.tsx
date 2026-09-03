@@ -54,37 +54,37 @@ export default function ProfileCard({
   const fallbackText = codename === "admin" ? "AD" : codename.slice(0, 2).toUpperCase();
   const href = profileUrl || `/profile/${codename}`;
 
-  const content = (
-    <div className="flex items-center gap-3">
-      <div className={`aura-ring aura-ring-${auraDominant} rounded-full flex-shrink-0 p-1`}>
-        {avatarUrl ? (
-          <img
-            src={avatarUrl}
-            alt={displayCodename}
-            className="rounded-full object-cover"
-            style={{ width: avatarSize, height: avatarSize }}
-          />
-        ) : codename === "admin" ? (
-          <div
-            className="rounded-full flex items-center justify-center bg-gradient-to-br from-brand-cyan to-brand-purple text-[#131313]"
-            style={{ width: avatarSize, height: avatarSize }}
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: avatarSize * 0.5 }}>shield</span>
+        <div className="flex items-center gap-3">
+        <div className={`aura-ring aura-ring-${auraDominant} rounded-full flex-shrink-0 p-1`}>
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={displayCodename}
+              className="rounded-full object-cover"
+              style={{ width: avatarSize, height: avatarSize }}
+            />
+          ) : codename === "admin" ? (
+            <div
+              className="rounded-full flex items-center justify-center bg-gradient-to-br from-brand-cyan to-brand-purple text-[#131313]"
+              style={{ width: avatarSize, height: avatarSize }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: avatarSize * 0.5 }}>shield</span>
+            </div>
+          ) : (
+            <div
+              className={`rounded-full flex items-center justify-center bg-gradient-to-br ${gradientClass} text-[#131313] font-headline-xl`}
+              style={{ width: avatarSize, height: avatarSize, fontSize: avatarSize * 0.4 }}
+            >
+              {fallbackText}
+            </div>
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className={`font-headline-lg ${textClass} ${codename === "admin" ? "text-brand-cyan" : "text-[#e5e2e1]"} font-bold truncate`}>
+            @{displayCodename}
           </div>
-        ) : (
-          <div
-            className={`rounded-full flex items-center justify-center bg-gradient-to-br ${gradientClass} text-[#131313] font-headline-xl`}
-            style={{ width: avatarSize, height: avatarSize, fontSize: avatarSize * 0.4 }}
-          >
-            {fallbackText}
-          </div>
-        )}
+        </div>
       </div>
-      <div className={`font-headline-lg ${textClass} ${codename === "admin" ? "text-brand-cyan" : "text-[#e5e2e1]"} font-bold`}>
-        @{displayCodename}
-      </div>
-    </div>
-  );
 
   if (linkToProfile) {
     return (
