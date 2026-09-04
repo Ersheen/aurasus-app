@@ -30,7 +30,11 @@ export const metadata: Metadata = {
   title: "AURASUS",
   description: "Anonymous Sealed social feed — share your unfiltered truth",
   icons: {
-    icon: "/logo.jpeg",
+    icon: [
+      { url: "/icon.jpeg", type: "image/jpeg" },
+    ],
+    shortcut: "/icon.jpeg",
+    apple: "/icon.jpeg",
   },
 };
 

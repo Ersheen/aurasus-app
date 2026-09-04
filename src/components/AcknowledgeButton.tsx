@@ -49,8 +49,7 @@ export default function AcknowledgeButton({
       <span className="material-symbols-outlined text-[14px] md:text-[16px]">
         {acknowledged ? "check_circle" : "radio_button_unchecked"}
       </span>
-      <span className="hidden xs:inline md:inline">{acknowledged ? "Acked ✓" : "Ack"}</span>
-      <span className="xs:hidden md:inline">Ack</span>
+      <span>{acknowledged ? "Acknowledged" : "Acknowledge"}</span>
       <span className="ml-0.5 md:ml-xs rounded bg-black/10 px-1 py-0.5 text-[10px] md:text-[10px]">
         {count}
       </span>
