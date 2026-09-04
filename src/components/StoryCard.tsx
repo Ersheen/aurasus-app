@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import toast from "react-hot-toast";
 import ReactionBar, { ReactionCount } from "./ReactionBar";
 import ProfileCard from "./ProfileCard";
@@ -159,7 +160,7 @@ export default function StoryCard({ story }: { story: Story }) {
             {story.index}
           </div>
 
-          <div className="flex gap-3 md:gap-md">
+          <div className="flex gap-2 md:gap-md">
             {/* Avatar column - fixed width for alignment */}
             <div className="shrink-0">
               <ProfileCard
@@ -169,6 +170,7 @@ export default function StoryCard({ story }: { story: Story }) {
                 size="sm"
                 linkToProfile={true}
                 profileUrl={profileLink}
+                hideName
               />
             </div>
 
@@ -177,6 +179,9 @@ export default function StoryCard({ story }: { story: Story }) {
               {/* Header row: meta badges left, timestamp/right actions right */}
               <div className="mb-0.5 md:mb-xs flex items-center justify-between min-w-0">
                 <div className="flex items-center gap-1 min-w-0 flex-1">
+                  <span className="font-headline-lg text-[11px] md:text-[12px] text-[#e5e2e1] font-bold truncate">
+                    @{codename}
+                  </span>
                   {story.isAdminPost && (
                     <span className="px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-gradient-to-r from-brand-cyan to-brand-purple text-[#131313] tracking-wider shrink-0">ADMIN</span>
                   )}

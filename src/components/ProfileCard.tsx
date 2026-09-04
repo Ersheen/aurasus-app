@@ -10,6 +10,7 @@ interface ProfileCardProps {
   size: "sm" | "md" | "lg";
   linkToProfile?: boolean;
   profileUrl?: string;
+  hideName?: boolean;
 }
 
 const colorPalette = [
@@ -27,6 +28,7 @@ export default function ProfileCard({
   size,
   linkToProfile = true,
   profileUrl,
+  hideName = false,
 }: ProfileCardProps) {
   const { avatarSize, textClass } = useMemo(() => {
     switch (size) {
@@ -55,7 +57,7 @@ export default function ProfileCard({
   const href = profileUrl || `/profile/${codename}`;
 
   const content = (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2 md:gap-3">
       <div className={`aura-ring aura-ring-${auraDominant} rounded-full flex-shrink-0 p-1`}>
         {avatarUrl ? (
           <img
@@ -80,11 +82,13 @@ export default function ProfileCard({
           </div>
         )}
       </div>
-      <div className="flex-1 min-w-0">
-        <div className={`font-headline-lg ${textClass} ${codename === "admin" ? "text-brand-cyan" : "text-[#e5e2e1]"} font-bold truncate`}>
-          @{displayCodename}
+      {!hideName && (
+        <div className="flex-1 min-w-0">
+          <div className={`font-headline-lg ${textClass} ${codename === "admin" ? "text-brand-cyan" : "text-[#e5e2e1]"} font-bold truncate`}>
+            @{displayCodename}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 
