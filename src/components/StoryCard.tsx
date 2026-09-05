@@ -251,7 +251,7 @@ export default function StoryCard({ story }: { story: Story }) {
                           <video src={story.imageUrl} controls className="w-full h-auto object-contain max-h-[400px] md:max-h-[500px] bg-black/40" />
                         ) : (
                           /* eslint-disable-next-line @next/next/no-img-element */
-                          <img src={story.imageUrl} alt="Post attachment" className="w-full h-auto object-contain max-h-[400px] md:max-h-[500px] bg-black/40" />
+                          <img src={story.imageUrl} alt="Post attachment" loading="lazy" className="w-full h-auto object-contain max-h-[400px] md:max-h-[500px] bg-black/40" />
                         )}
                         <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                           <span className="material-symbols-outlined text-white text-2xl">zoom_in</span>

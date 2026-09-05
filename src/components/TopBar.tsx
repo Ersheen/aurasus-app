@@ -51,7 +51,7 @@ export default function TopBar() {
           {NAV_ITEMS.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
             return (
-              <Link key={item.href} href={item.href} className={`font-label-mono text-label-mono uppercase transition-colors duration-200 active:scale-95 ${isActive ? "font-bold text-primary" : "text-on-surface-variant hover:text-primary"}`}>
+              <Link key={item.href} href={item.href} prefetch={true} className={`font-label-mono text-label-mono uppercase transition-colors duration-200 active:scale-95 ${isActive ? "font-bold text-primary" : "text-on-surface-variant hover:text-primary"}`}>
                 {item.label}
               </Link>
             );

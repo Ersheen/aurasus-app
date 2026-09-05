@@ -28,6 +28,7 @@ export default function BottomNav() {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={true}
             className={`flex flex-col items-center justify-center font-label-data text-label-data transition-transform duration-150 active:scale-90 min-w-0 ${
               isActive
                 ? "rounded-xl bg-primary/10 px-2 py-1 text-primary"

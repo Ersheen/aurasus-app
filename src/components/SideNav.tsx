@@ -55,7 +55,7 @@ export default function SideNav() {
         {dynamicNavItems.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
           return (
-            <Link key={item.href} href={item.href} className={`flex items-center gap-md px-md py-sm font-label-mono text-label-mono uppercase transition-all duration-200 hover:translate-x-1 hover:bg-surface-container-highest ${isActive ? "border-r-2 border-primary bg-primary/5 text-primary" : "text-on-surface-variant hover:text-primary"}`}>
+            <Link key={item.href} href={item.href} prefetch={true} className={`flex items-center gap-md px-md py-sm font-label-mono text-label-mono uppercase transition-all duration-200 hover:translate-x-1 hover:bg-surface-container-highest ${isActive ? "border-r-2 border-primary bg-primary/5 text-primary" : "text-on-surface-variant hover:text-primary"}`}>
               <span className="material-symbols-outlined" style={isActive ? { fontVariationSettings: "'FILL' 1" } : undefined}>{item.icon}</span>
               {item.label}
             </Link>

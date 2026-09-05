@@ -63,6 +63,7 @@ export default function ProfileCard({
           <img
             src={avatarUrl}
             alt={displayCodename}
+            loading="lazy"
             className="rounded-full object-cover"
             style={{ width: avatarSize, height: avatarSize }}
           />
