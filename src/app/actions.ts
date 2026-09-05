@@ -700,16 +700,58 @@ export async function addCommentAction(storyId: string, content: string) {
   const authorId = profile ? `@${profile.codename}` : `@anon_${Math.random().toString(16).substring(2, 6)}`;
   const authorHash = getAuthorHash(user.id);
 
-  const { error } = await supabase.from("comments").insert({
+  const { data: newComment, error } = await supabase.from("comments").insert({
     story_id: storyId,
     author_id: authorId,
     author_hash: authorHash,
     author_avatar: profile?.avatar_url || null,
     content: content.trim()
-  });
+  }).select("id, author_id, author_avatar, content, created_at")
+    .single();
 
   if (error) throw new Error(error.message);
-  revalidatePath("/");
+
+  // Return the real comment so the client can replace the optimistic placeholder
+  return {
+    id: newComment.id,
+    author_id: newComment.author_id,
+    author_avatar: newComment.author_avatar || null,
+    content: newComment.content,
+    created_at: newComment.created_at,
+  };
+}
+
+/**
+ * Fetch comments for multiple stories using admin client (bypasses RLS).
+ * The comments table may not have proper FK constraints, so we query directly.
+ */
+export async function fetchCommentsByStoryIds(storyIds: string[]) {
+  if (!storyIds.length) return {};
+  const adminClientComments = getAdminClient();
+  const { data, error } = await adminClientComments
+    .from("comments")
+    .select("id, story_id, author_id, author_avatar, content, created_at")
+    .in("story_id", storyIds)
+    .order("created_at", { ascending: true });
+
+  if (error || !data) {
+    console.error("[fetchCommentsByStoryIds] error:", error);
+    return {};
+  }
+
+  // Group by story_id
+  const grouped: Record<string, any[]> = {};
+  for (const row of data) {
+    if (!grouped[row.story_id]) grouped[row.story_id] = [];
+    grouped[row.story_id].push({
+      id: row.id,
+      author_id: row.author_id,
+      author_avatar: row.author_avatar || null,
+      content: row.content,
+      created_at: row.created_at,
+    });
+  }
+  return grouped;
 }
 
 // ============================================

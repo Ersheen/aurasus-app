@@ -2,6 +2,7 @@ import { createClient } from "@/src/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import StoryCard, { Story, AuraColor } from "@/src/components/StoryCard";
 import { getAuthorHash } from "@/src/lib/authUtils";
+import { fetchCommentsByStoryIds } from "@/src/app/actions";
 
 function formatTimeAgo(dateString: string) {
   const date = new Date(dateString);
@@ -75,6 +76,13 @@ export default async function AdminProfilePage() {
         comments: [],
       };
     });
+
+    // Fetch comments separately using admin client
+    const storyIds = adminStories.map(s => s.id);
+    const commentsByStory = await fetchCommentsByStoryIds(storyIds);
+    for (const story of adminStories) {
+      story.comments = commentsByStory[story.id] || [];
+    }
   } catch (err) {
     console.error("Failed to load admin posts:", err);
   }

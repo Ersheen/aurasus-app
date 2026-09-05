@@ -3,6 +3,7 @@ import { Story, AuraColor } from "@/src/components/StoryCard";
 import RealtimeFeed from "@/src/components/RealtimeFeed";
 import ComposerTrigger from "@/src/components/ComposerTrigger";
 import { getAuthorHash } from "@/src/lib/authUtils";
+import { fetchCommentsByStoryIds } from "@/src/app/actions";
 import Link from "next/link";
 
 export const revalidate = 60; // Refresh trending every 60s
@@ -96,6 +97,7 @@ export default async function ExplorePage(props: { searchParams: Promise<{ genre
         signalFlare: row.signal_flare || "none",
         isAdminPost: row.is_admin_post || false,
         imageUrl: row.image_url || null,
+        comments: [],
       };
     });
 
@@ -119,6 +121,17 @@ export default async function ExplorePage(props: { searchParams: Promise<{ genre
     if (mappedAura) {
       finalStories = finalStories.filter(s => mappedAura.includes(s.auraColor));
     }
+  }
+
+  // Fetch comments separately using admin client
+  try {
+    const storyIds = finalStories.map(s => s.id);
+    const commentsByStory = await fetchCommentsByStoryIds(storyIds);
+    for (const story of finalStories) {
+      story.comments = commentsByStory[story.id] || [];
+    }
+  } catch (err) {
+    console.error("[explore] comments fetch error:", err);
   }
 
   return (

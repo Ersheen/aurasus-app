@@ -4,6 +4,7 @@ import RealtimeFeed from "@/src/components/RealtimeFeed";
 import { getAuthorHash } from "@/src/lib/authUtils";
 import { createClient } from "@/src/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { fetchCommentsByStoryIds } from "@/src/app/actions";
 
 function formatTimeAgo(dateString: string) {
   const date = new Date(dateString);
@@ -87,6 +88,7 @@ export default async function FeedPage() {
     console.error("[feed] stories fetch error:", err);
   }
 
+  // Build stories array
   const stories: Story[] = (dbStories || [])
     .filter((row: any) => {
       if (row.is_phantom && row.phantom_expires_at) {
@@ -147,6 +149,17 @@ export default async function FeedPage() {
       comments: [],
     };
   });
+
+  // Fetch comments separately using admin client (bypasses RLS + no FK needed)
+  try {
+    const storyIds = stories.map(s => s.id);
+    const commentsByStory = await fetchCommentsByStoryIds(storyIds);
+    for (const story of stories) {
+      story.comments = commentsByStory[story.id] || [];
+    }
+  } catch (err) {
+    console.error("[feed] comments fetch error:", err);
+  }
 
   return (
     <div className="relative mx-auto flex w-full max-w-7xl gap-lg px-md py-lg">

@@ -239,7 +239,7 @@ export default function StoryCard({ story }: { story: Story }) {
                   />
                 ) : (
                   <div className="mb-2 md:mb-md">
-                    <p className="font-body-sm md:font-body-md text-on-surface break-all whitespace-pre-wrap">
+                    <p className="font-body-sm md:font-body-md text-on-surface whitespace-pre-wrap" style={{ overflowWrap: 'anywhere', wordBreak: 'normal' }}>
                       {story.content}
                     </p>
                     {story.imageUrl && (
@@ -347,26 +347,36 @@ export default function StoryCard({ story }: { story: Story }) {
                       ))}
                     </div>
                   )}
-                  <form action={async (formData) => {
-                     const content = formData.get('content') as string;
+                  <form onSubmit={(e) => {
+                     e.preventDefault();
+                     const form = e.currentTarget;
+                     const input = form.elements.namedItem('content') as HTMLInputElement;
+                     const content = input.value;
                      if (!content?.trim()) return;
-                     // Optimistic update
+
+                     // Optimistic update — appears instantly
+                     const tempId = Date.now().toString();
                      const tempComment: Comment = {
-                       id: Date.now().toString(),
-                       author_id: '@you', // temporary placeholder
+                       id: tempId,
+                       author_id: '@you',
                        content: content.trim(),
                        created_at: new Date().toISOString()
                      };
                      setLocalComments(prev => [...prev, tempComment]);
-                     const form = document.getElementById(`comment-form-${story.id}`) as HTMLFormElement;
-                     if (form) form.reset();
-                     
-                     const { addCommentAction } = await import("@/src/app/actions");
-                     try {
-                       await addCommentAction(story.id, content);
-                     } catch (e) {
-                       setLocalComments(prev => prev.filter(c => c.id !== tempComment.id));
-                     }
+                     input.value = '';
+
+                     // Fire server action in background (non-blocking)
+                     import("@/src/app/actions").then(({ addCommentAction }) =>
+                       addCommentAction(story.id, content).then((realComment) => {
+                         // Replace temp with real comment from server
+                         setLocalComments(prev =>
+                           prev.map(c => c.id === tempId ? { ...realComment } : c)
+                         );
+                       }).catch(() => {
+                         // Remove optimistic comment on failure
+                         setLocalComments(prev => prev.filter(c => c.id !== tempId));
+                       })
+                     );
                   }} id={`comment-form-${story.id}`} className="flex gap-2 md:gap-3 items-center">
                      <input name="content" type="text" placeholder="Type a comment..." required className="flex-1 min-w-0 bg-black/30 border border-white/10 rounded-full px-3 md:px-4 py-1.5 text-xs md:text-sm outline-none focus:border-brand-cyan/50 transition-colors" />
                      <button type="submit" className="text-[9px] md:text-[10px] uppercase font-bold tracking-widest text-brand-cyan px-2 md:px-3 py-1 md:py-1.5 hover:bg-brand-cyan/10 rounded-full transition-colors shrink-0 border border-brand-cyan/30">Send</button>

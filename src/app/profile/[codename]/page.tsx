@@ -5,6 +5,7 @@ import FollowButton from "@/src/components/FollowButton";
 import AuraSpectrum from "@/src/components/AuraSpectrum";
 import StoryCard, { Story, AuraColor } from "@/src/components/StoryCard";
 import { getAuthorHash } from "@/src/lib/authUtils";
+import { fetchCommentsByStoryIds } from "@/src/app/actions";
 
 function formatTimeAgo(dateString: string) {
   const date = new Date(dateString);
@@ -174,6 +175,17 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
         comments: [],
       };
     });
+
+  // Fetch comments separately using admin client (bypasses RLS + no FK needed)
+  try {
+    const storyIds = stories.map(s => s.id);
+    const commentsByStory = await fetchCommentsByStoryIds(storyIds);
+    for (const story of stories) {
+      story.comments = commentsByStory[story.id] || [];
+    }
+  } catch (err) {
+    console.error("[profile] comments fetch error:", err);
+  }
 
   return (
     <div className="min-h-screen bg-[#131313] text-[#e5e2e1] px-3 py-4 md:px-8 md:py-8">
