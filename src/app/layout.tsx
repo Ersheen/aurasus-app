@@ -7,6 +7,7 @@ import BottomNav from "@/src/components/BottomNav";
 import ComposerProvider from "@/src/components/ComposerProvider";
 import AuthProvider from "@/src/components/AuthProvider";
 import { Toaster } from "react-hot-toast";
+import { Analytics } from "@vercel/analytics/next";
 
 const spaceGrotesk = Space_Grotesk({
   variable: "--font-space-grotesk",
@@ -67,6 +68,7 @@ export default function RootLayout({
             <BottomNav />
           </ComposerProvider>
         </AuthProvider>
+        <Analytics />
         <Toaster position="top-center" containerStyle={{ top: 80 }} toastOptions={{
           style: {
             background: '#1a1a1a',
