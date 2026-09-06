@@ -37,18 +37,12 @@ export default async function ExplorePage(props: { searchParams: Promise<{ genre
     .select(`
       id, author_id, aura_color, type, content, duration, created_at, author_hash,
       author_avatar, author_aura_dominant,
-      is_phantom, phantom_expires_at, is_sealed, reveal_threshold, signal_flare, is_admin_post, image_url,
+      is_sealed, reveal_threshold, signal_flare, is_admin_post, image_url,
       reactions ( reaction_type, reactor_hash )
     `)
     .order("created_at", { ascending: false });
 
   const stories: Story[] = (dbStories || [])
-    .filter((row: any) => {
-      if (row.is_phantom && row.phantom_expires_at) {
-        if (new Date(row.phantom_expires_at) < new Date()) return false;
-      }
-      return true;
-    })
     .map((row: any, i: number) => {
       const reactionCounts: Record<string, { count: number; userReacted: boolean }> = {};
       ["based", "emotional_damage", "vibes", "l", "w", "sus", "acknowledged"].forEach((type) => {
@@ -90,8 +84,6 @@ export default async function ExplorePage(props: { searchParams: Promise<{ genre
         reactions: formattedReactions,
         _totalReactions: totalReactions,
         isMine: row.author_hash === authorHash,
-        isPhantom: row.is_phantom,
-        phantomExpiresAt: row.phantom_expires_at,
         isSealed: row.is_sealed,
         RevealThreshold: row.reveal_threshold,
         signalFlare: row.signal_flare || "none",

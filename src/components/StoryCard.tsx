@@ -5,7 +5,6 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import ReactionBar, { ReactionCount } from "./ReactionBar";
 import ProfileCard from "./ProfileCard";
-import PhantomTimer, { getPhantomDecayClass } from "./PhantomTimer";
 import SealedText from "./SealedText";
 import SignalFlare from "./SignalFlare";
 import AcknowledgeButton from "./AcknowledgeButton";
@@ -57,8 +56,6 @@ export interface Story {
   duration?: string;
   reactions: ReactionCount[];
   isMine?: boolean;
-  isPhantom?: boolean;
-  phantomExpiresAt?: string | null;
   isSealed?: boolean;
   RevealThreshold?: number;
   signalFlare?: "none" | "warm" | "hot" | "supernova";
@@ -154,7 +151,7 @@ export default function StoryCard({ story }: { story: Story }) {
   return (
     <>
       <SignalFlare flareLevel={story.signalFlare || "none"}>
-        <article id={`story-${story.id}`} className={`glass-card group relative p-3 md:p-md transition-colors duration-300 hover:bg-surface-container-low ${story.isPhantom && story.phantomExpiresAt ? getPhantomDecayClass(story.phantomExpiresAt) : ""} ${story.isAdminPost ? "border-l-4 border-[#00f0ff] shadow-[0_0_30px_rgba(0,240,255,0.3)]" : ""}`}>
+        <article id={`story-${story.id}`} className={`glass-card group relative p-3 md:p-md transition-colors duration-300 hover:bg-surface-container-low ${story.isAdminPost ? "border-l-4 border-[#00f0ff] shadow-[0_0_30px_rgba(0,240,255,0.3)]" : ""}`}>
           {/* Index Badge */}
           <div className="absolute -left-2 top-4 origin-left -rotate-90 transform font-label-data text-label-data text-on-surface-variant/30 z-10 hidden md:block">
             {story.index}
@@ -192,9 +189,6 @@ export default function StoryCard({ story }: { story: Story }) {
                   )}
                 </div>
                 <div className="flex items-center gap-xs shrink-0">
-                  {story.isPhantom && story.phantomExpiresAt && (
-                    <PhantomTimer expiresAt={story.phantomExpiresAt} onExpired={() => {}} />
-                  )}
                   <span className="font-label-data text-label-data text-on-surface-variant whitespace-nowrap">
                     {story.timestamp}
                   </span>

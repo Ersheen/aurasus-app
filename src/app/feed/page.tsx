@@ -67,8 +67,6 @@ export default async function FeedPage() {
         author_hash,
         author_avatar,
         author_aura_dominant,
-        is_phantom,
-        phantom_expires_at,
         is_sealed,
         reveal_threshold,
         signal_flare,
@@ -90,12 +88,6 @@ export default async function FeedPage() {
 
   // Build stories array
   const stories: Story[] = (dbStories || [])
-    .filter((row: any) => {
-      if (row.is_phantom && row.phantom_expires_at) {
-        return new Date(row.phantom_expires_at) > new Date();
-      }
-      return true;
-    })
     .map((row: any, i: number) => {
     const reactionCounts: Record<string, { count: number; userReacted: boolean }> = {};
     const ALL_REACTION_TYPES = ["based", "emotional_damage", "vibes", "l", "w", "sus", "acknowledged"];
@@ -139,8 +131,6 @@ export default async function FeedPage() {
       duration: row.duration,
       reactions: formattedReactions,
       isMine: row.author_hash === authorHash,
-      isPhantom: row.is_phantom,
-      phantomExpiresAt: row.phantom_expires_at,
       isSealed: row.is_sealed,
       RevealThreshold: row.reveal_threshold,
       signalFlare: row.signal_flare || "none",
@@ -163,8 +153,6 @@ export default async function FeedPage() {
 
   return (
     <div className="relative mx-auto flex w-full max-w-7xl gap-lg px-md py-lg">
-      <div className="scanline-bar hidden lg:block" />
-
       <div className="mx-auto w-full max-w-2xl">
         <div className="mb-lg">
           <h1 className="font-headline-xl text-headline-lg-mobile font-bold tracking-tighter text-primary uppercase md:text-headline-xl">

@@ -53,7 +53,7 @@ export default function PrivacyPolicy() {
           <h2 className="font-headline-lg text-lg font-bold text-primary mb-sm">5. Data Retention</h2>
           <p className="text-on-surface-variant">
             Anonymous session data is deleted when you sign out. Profile and content data persists until
-            you or an administrator deletes it. Phantom posts auto-delete after their timer expires.
+            you or an administrator deletes it.
           </p>
         </section>
 

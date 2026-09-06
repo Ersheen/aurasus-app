@@ -51,8 +51,6 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
   const [effect, setEffect] = useState<DistortionEffect>("cyber");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isPhantom, setIsPhantom] = useState(false);
-  const [phantomDuration, setPhantomDuration] = useState("1");
   const [isSealed, setIsSealed] = useState(false);
   const [RevealThreshold, setRevealThreshold] = useState(10);
 
@@ -178,14 +176,10 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
         const formData = new FormData();
         formData.append("type", "text");
         formData.append("content", text);
-        formData.append("is_phantom", isPhantom ? "true" : "false");
-        formData.append("phantom_duration", phantomDuration);
         formData.append("is_sealed", isSealed ? "true" : "false");
         formData.append("reveal_threshold", String(RevealThreshold));
         await createStoryAction(formData);
         setText("");
-        setIsPhantom(false);
-        setPhantomDuration("1");
         setIsSealed(false);
         setRevealThreshold(10);
       } else {
@@ -232,7 +226,7 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
 
       {/* Modal */}
       <div
-        className={`glass-card scanline relative z-10 flex w-full max-w-2xl flex-col gap-lg overflow-hidden border border-white/10 p-lg shadow-[0_0_30px_rgba(0,0,0,0.8)] transition-all duration-200 ease-out will-change-[opacity,transform] ${
+        className={`glass-card relative z-10 flex w-full max-w-2xl flex-col gap-lg overflow-hidden border border-white/10 p-lg shadow-[0_0_30px_rgba(0,0,0,0.8)] transition-all duration-200 ease-out will-change-[opacity,transform] ${
           show ? "translate-y-0 scale-100" : "translate-y-8 scale-95"
         }`}
       >
@@ -302,32 +296,6 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
 
             {/* Post Settings */}
             <div className="flex flex-col gap-sm pt-sm border-t border-outline-variant/30">
-              {/* Phantom Post */}
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-sm cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isPhantom}
-                    onChange={(e) => setIsPhantom(e.target.checked)}
-                    className="cursor-pointer appearance-none w-4 h-4 border border-outline-variant checked:bg-brand-cyan checked:border-brand-cyan transition-colors"
-                  />
-                  <span className={`font-label-mono text-label-mono uppercase transition-colors ${isPhantom ? 'text-brand-cyan' : 'text-on-surface-variant'}`}>
-                    Phantom Post
-                  </span>
-                </label>
-                {isPhantom && (
-                  <select
-                    value={phantomDuration}
-                    onChange={(e) => setPhantomDuration(e.target.value)}
-                    className="bg-transparent border border-outline-variant font-label-mono text-label-mono text-brand-cyan px-2 py-1 outline-none cursor-pointer"
-                  >
-                    <option value="1">1 Hour</option>
-                    <option value="6">6 Hours</option>
-                    <option value="24">24 Hours</option>
-                  </select>
-                )}
-              </div>
-
               {/* Sealed Drop */}
               <div className="flex items-center justify-between">
                 <label className="flex items-center gap-sm cursor-pointer">
