@@ -18,6 +18,8 @@ interface ProfileContextType {
     auraSpectrum: Record<string, number>;
     userId: string;
     googleEmail?: string | null;
+    isUnderAge?: boolean;
+    showNsfw?: boolean;
   } | null;
   isAnonymous: boolean;
   refreshProfile: () => Promise<void>;
@@ -320,6 +322,8 @@ export default function AuthProvider({
                 auraSpectrum: newProfile.aura_spectrum || {},
                 userId: newProfile.user_id,
                 googleEmail: newProfile.google_email || null,
+                isUnderAge: newProfile.is_under_age ?? false,
+                showNsfw: newProfile.show_nsfw ?? true,
               });
             } else {
               refreshProfile();

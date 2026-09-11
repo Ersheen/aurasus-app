@@ -74,6 +74,9 @@ export default async function AdminProfilePage() {
         isAdminPost: true,
         imageUrl: row.image_url || null,
         comments: [],
+        isNsfw: row.is_nsfw || false,
+        viewerIsUnderAge: false,
+        viewerShowNsfw: true,
       };
     });
 

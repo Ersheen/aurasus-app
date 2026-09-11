@@ -35,6 +35,8 @@ export default async function FeedPage() {
   // Use admin client for profiles query because user_id is REVOKE'd from
   // anon/authenticated roles (RLS migration), so PostgREST blocks .eq("user_id")
   let profileAvatar: string | null = null;
+  let viewerIsUnderAge = false;
+  let viewerShowNsfw = true;
   if (user) {
     try {
       const adminClient = createAdminClient(
@@ -43,10 +45,12 @@ export default async function FeedPage() {
       );
       const { data: profile } = await adminClient
         .from("profiles")
-        .select("avatar_url")
+        .select("avatar_url, is_under_age, show_nsfw")
         .eq("user_id", user.id)
         .single();
       profileAvatar = profile?.avatar_url || null;
+      viewerIsUnderAge = profile?.is_under_age ?? false;
+      viewerShowNsfw = profile?.show_nsfw ?? true;
     } catch (err) {
       console.error("[feed] profile lookup error:", err);
     }
@@ -54,7 +58,7 @@ export default async function FeedPage() {
 
   let dbStories: any[] = [];
   try {
-    const result = await supabase
+    const query = supabase
       .from("stories")
       .select(`
         id,
@@ -72,12 +76,15 @@ export default async function FeedPage() {
         signal_flare,
         is_admin_post,
         image_url,
+        is_nsfw,
         reactions (
           reaction_type,
           reactor_hash
         )
       `)
       .order("created_at", { ascending: false });
+
+    const result = await query;
     dbStories = result.data || [];
     if (result.error) {
       console.error("[feed] stories query error:", result.error);
@@ -86,8 +93,15 @@ export default async function FeedPage() {
     console.error("[feed] stories fetch error:", err);
   }
 
+  // Server-side NSFW filtering: hide NSFW from underage users entirely
+  const filteredStories = (dbStories || []).filter((row: any) => {
+    if (row.is_nsfw && viewerIsUnderAge) return false;
+    if (row.is_nsfw && !viewerShowNsfw && !viewerIsUnderAge) return false;
+    return true;
+  });
+
   // Build stories array
-  const stories: Story[] = (dbStories || [])
+  const stories: Story[] = filteredStories
     .map((row: any, i: number) => {
     const reactionCounts: Record<string, { count: number; userReacted: boolean }> = {};
     const ALL_REACTION_TYPES = ["based", "emotional_damage", "vibes", "l", "w", "sus", "acknowledged"];
@@ -137,6 +151,9 @@ export default async function FeedPage() {
       isAdminPost: row.is_admin_post || false,
       imageUrl: row.image_url || null,
       comments: [],
+      isNsfw: row.is_nsfw || false,
+      viewerIsUnderAge,
+      viewerShowNsfw,
     };
   });
 
@@ -165,7 +182,7 @@ export default async function FeedPage() {
 
         <ComposerTrigger />
 
-        <RealtimeFeed initialStories={stories} currentSessionHash={authorHash} />
+        <RealtimeFeed initialStories={stories} currentSessionHash={authorHash} viewerIsUnderAge={viewerIsUnderAge} viewerShowNsfw={viewerShowNsfw} />
       </div>
 
       <aside className="sticky top-24 hidden h-fit w-72 space-y-md xl:block">

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { createStoryAction, createVoiceStoryAction } from "@/src/app/actions";
 import { useVoiceRecorder } from "@/src/hooks/useVoiceRecorder";
 import { processVoiceAudio, type DistortionEffect } from "@/src/lib/audioProcessor";
+import { useProfile } from "./AuthProvider";
 
 export interface StoryComposerProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ function formatTime(seconds: number): string {
 }
 
 export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
+  const { profile } = useProfile();
   const [isClosing, setIsClosing] = useState(false);
 
   useEffect(() => {
@@ -53,6 +55,7 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isSealed, setIsSealed] = useState(false);
   const [RevealThreshold, setRevealThreshold] = useState(10);
+  const [isNsfw, setIsNsfw] = useState(false);
 
   // Processed audio state (after effects are applied)
   const [processedBlob, setProcessedBlob] = useState<Blob | null>(null);
@@ -178,10 +181,12 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
         formData.append("content", text);
         formData.append("is_sealed", isSealed ? "true" : "false");
         formData.append("reveal_threshold", String(RevealThreshold));
+        formData.append("is_nsfw", isNsfw ? "true" : "false");
         await createStoryAction(formData);
         setText("");
         setIsSealed(false);
         setRevealThreshold(10);
+        setIsNsfw(false);
       } else {
         // Voice mode — upload processed (masked) audio
         const uploadBlob = processedBlob!;
@@ -323,6 +328,28 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
                   </div>
                 )}
               </div>
+
+              {/* NSFW Toggle — only for 18+ users */}
+              {profile && !profile.isUnderAge && (
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isNsfw}
+                      onChange={(e) => setIsNsfw(e.target.checked)}
+                      className="cursor-pointer appearance-none w-4 h-4 border border-outline-variant checked:bg-error checked:border-error transition-colors"
+                    />
+                    <span className={`font-label-mono text-label-mono uppercase transition-colors ${isNsfw ? 'text-error' : 'text-on-surface-variant'}`}>
+                      Mark as NSFW
+                    </span>
+                  </label>
+                  {isNsfw && (
+                    <span className="px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-error/20 text-error border border-error/30 tracking-wider">
+                      18+
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Aura Preview / Identity */}

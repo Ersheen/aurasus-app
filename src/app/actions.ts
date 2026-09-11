@@ -34,7 +34,7 @@ export async function fetchProfileAction(userId: string) {
 
     const { data, error } = await admin
       .from("profiles")
-      .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, google_email")
+      .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, google_email, is_under_age, show_nsfw")
       .eq("user_id", userId)
       .single();
 
@@ -43,7 +43,7 @@ export async function fetchProfileAction(userId: string) {
       if (error?.code === "42703" || error?.code === "PGRST204" || error?.message?.includes("google_email")) {
         const { data: data2, error: error2 } = await admin
           .from("profiles")
-          .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum")
+          .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, is_under_age, show_nsfw")
           .eq("user_id", userId)
           .single();
         if (error2 || !data2) return null;
@@ -56,6 +56,8 @@ export async function fetchProfileAction(userId: string) {
           auraSpectrum: data2.aura_spectrum || {},
           userId,
           googleEmail: null,
+          isUnderAge: data2.is_under_age ?? false,
+          showNsfw: data2.show_nsfw ?? true,
         };
       }
       return null;
@@ -70,6 +72,8 @@ export async function fetchProfileAction(userId: string) {
       auraSpectrum: data.aura_spectrum || {},
       userId,
       googleEmail: data.google_email || null,
+      isUnderAge: data.is_under_age ?? false,
+      showNsfw: data.show_nsfw ?? true,
     };
   } catch (err) {
     console.error("fetchProfileAction failed:", err);
@@ -85,6 +89,7 @@ export async function createProfileAction(formData: FormData) {
   const codename = (formData.get("codename") as string).toLowerCase().trim();
   const bio = (formData.get("bio") as string) || "";
   const avatarUrl = formData.get("avatar_url") as string || generateAvatarDataUrl(codename);
+  const dateOfBirth = formData.get("date_of_birth") as string || null;
 
   // Validate codename format
   if (!/^[a-z0-9_]{3,20}$/.test(codename)) {
@@ -95,6 +100,22 @@ export async function createProfileAction(formData: FormData) {
     throw new Error("Bio must be 60 characters or less.");
   }
 
+  // Validate and compute age from DOB
+  let isUnderAge = false;
+  if (dateOfBirth) {
+    const dob = new Date(dateOfBirth);
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const monthDiff = today.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    if (age < 13) {
+      throw new Error("You must be at least 13 years old to use AURASUS.");
+    }
+    isUnderAge = age < 18;
+  }
+
   // Use admin client because user_id is RLS-revoked for insert by
   // anon/authenticated roles in some configurations.
   const adminClientInsert = getAdminClient();
@@ -103,6 +124,9 @@ export async function createProfileAction(formData: FormData) {
     codename,
     bio,
     avatar_url: avatarUrl,
+    date_of_birth: dateOfBirth || null,
+    is_under_age: isUnderAge,
+    show_nsfw: !isUnderAge,
   });
 
   if (error) {
@@ -113,7 +137,7 @@ export async function createProfileAction(formData: FormData) {
   // Return the newly created profile so the client doesn't need to re-fetch
   const { data: newProfile } = await adminClientInsert
     .from("profiles")
-    .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, user_id")
+    .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, user_id, is_under_age, show_nsfw")
     .eq("user_id", user.id)
     .single();
 
@@ -188,6 +212,32 @@ export async function updateProfileAction(formData: FormData) {
   const { error } = await adminClientUpdate2
     .from("profiles")
     .update(updateData)
+    .eq("user_id", user.id);
+
+  if (error) throw new Error(error.message);
+  revalidatePath("/");
+}
+
+export async function updateNsfwPreferenceAction(showNsfw: boolean) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+
+  // Only 18+ users can toggle NSFW visibility
+  const adminClientNsfw = getAdminClient();
+  const { data: profile } = await adminClientNsfw
+    .from("profiles")
+    .select("is_under_age")
+    .eq("user_id", user.id)
+    .single();
+
+  if (profile?.is_under_age) {
+    throw new Error("Under-age accounts cannot enable NSFW content.");
+  }
+
+  const { error } = await adminClientNsfw
+    .from("profiles")
+    .update({ show_nsfw: showNsfw, updated_at: new Date().toISOString() })
     .eq("user_id", user.id);
 
   if (error) throw new Error(error.message);
@@ -316,6 +366,19 @@ export async function createStoryAction(formData: FormData) {
   const phantomDuration = formData.get("phantom_duration") as string; // "1h", "6h", "24h"
   const isSealed = formData.get("is_sealed") === "true";
   const RevealThreshold = parseInt(formData.get("reveal_threshold") as string) || 10;
+  const isNsfw = formData.get("is_nsfw") === "true";
+
+  // Enforce: under-age users cannot mark posts as NSFW
+  if (isNsfw && profile) {
+    const { data: fullProfile } = await adminClientStory
+      .from("profiles")
+      .select("is_under_age")
+      .eq("id", profile.id)
+      .single();
+    if (fullProfile?.is_under_age) {
+      throw new Error("You must be 18 or older to mark content as NSFW.");
+    }
+  }
 
   const auraColor = await analyzeSentimentAndGetAura(content);
 
@@ -340,6 +403,7 @@ export async function createStoryAction(formData: FormData) {
     phantom_expires_at: phantomExpiresAt,
     is_sealed: isSealed,
     reveal_threshold: isSealed ? RevealThreshold : null,
+    is_nsfw: isNsfw,
   });
 
   if (error) throw new Error(error.message);

@@ -8,6 +8,15 @@ interface OnboardingModalProps {
   onComplete: (profile?: any) => void;
 }
 
+const MONTHS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+];
+
+function getDaysInMonth(month: number, year: number) {
+  return new Date(year, month + 1, 0).getDate();
+}
+
 export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const [codename, setCodename] = useState("");
   const [customName, setCustomName] = useState("");
@@ -17,6 +26,35 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const [bio, setBio] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
+
+  // Birthday state
+  const [birthMonth, setBirthMonth] = useState<number | "">("");
+  const [birthDay, setBirthDay] = useState<number | "">("");
+  const [birthYear, setBirthYear] = useState<number | "">("");
+  const [ageError, setAgeError] = useState<string | null>(null);
+
+  const currentYear = new Date().getFullYear();
+  const maxDays = birthMonth !== "" && birthYear !== "" ? getDaysInMonth(birthMonth, birthYear) : 31;
+
+  // Validate age when birthday changes
+  useEffect(() => {
+    if (birthMonth === "" || birthDay === "" || birthYear === "") {
+      setAgeError(null);
+      return;
+    }
+    const dob = new Date(birthYear, birthMonth, birthDay);
+    const today = new Date();
+    let age = today.getFullYear() - dob.getFullYear();
+    const monthDiff = today.getMonth() - dob.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+      age--;
+    }
+    if (age < 13) {
+      setAgeError("You must be at least 13 years old to use AURASUS.");
+    } else {
+      setAgeError(null);
+    }
+  }, [birthMonth, birthDay, birthYear]);
 
   useEffect(() => {
     const randomHex = Math.floor(Math.random() * 16777215).toString(16);
@@ -64,12 +102,25 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
       }
     }
 
+    // Validate birthday is provided
+    if (birthMonth === "" || birthDay === "" || birthYear === "") {
+      setSetupError("Please enter your date of birth.");
+      return;
+    }
+    if (ageError) {
+      setSetupError(ageError);
+      return;
+    }
+
     setIsSubmitting(true);
     setSetupError(null);
     try {
+      // Format as YYYY-MM-DD for the date column
+      const dateOfBirth = `${birthYear}-${String(birthMonth + 1).padStart(2, "0")}-${String(birthDay).padStart(2, "0")}`;
       const formData = new FormData();
       formData.append("codename", finalName);
       formData.append("bio", bio.trim());
+      formData.append("date_of_birth", dateOfBirth);
       // No avatar_url — server auto-generates one from the codename
       const newProfile = await createProfileAction(formData);
       onComplete(newProfile);
@@ -165,6 +216,62 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
             <span className="absolute right-2 top-2 text-xs font-label-data text-white/30">
               {bio.length}/60
             </span>
+          </div>
+
+          {/* Birthday Picker */}
+          <div className="flex flex-col gap-2">
+            <label className="font-label-mono text-label-mono uppercase text-white/60 text-xs tracking-wider">
+              Date of Birth
+            </label>
+            <div className="flex gap-2">
+              {/* Month */}
+              <select
+                value={birthMonth}
+                onChange={(e) => {
+                  const val = e.target.value === "" ? "" : Number(e.target.value);
+                  setBirthMonth(val);
+                  setBirthDay("");
+                }}
+                className="flex-1 bg-black/50 border border-white/10 rounded px-2 py-2 text-sm font-label-mono text-white outline-none focus:border-brand-cyan/50 transition-colors appearance-none cursor-pointer"
+              >
+                <option value="" className="bg-[#131313]">Month</option>
+                {MONTHS.map((m, i) => (
+                  <option key={i} value={i} className="bg-[#131313]">{m}</option>
+                ))}
+              </select>
+              {/* Day */}
+              <select
+                value={birthDay}
+                onChange={(e) => setBirthDay(e.target.value === "" ? "" : Number(e.target.value))}
+                className="w-16 bg-black/50 border border-white/10 rounded px-2 py-2 text-sm font-label-mono text-white outline-none focus:border-brand-cyan/50 transition-colors appearance-none cursor-pointer"
+              >
+                <option value="" className="bg-[#131313]">Day</option>
+                {Array.from({ length: maxDays }, (_, i) => i + 1).map((d) => (
+                  <option key={d} value={d} className="bg-[#131313]">{d}</option>
+                ))}
+              </select>
+              {/* Year */}
+              <select
+                value={birthYear}
+                onChange={(e) => setBirthYear(e.target.value === "" ? "" : Number(e.target.value))}
+                className="w-20 bg-black/50 border border-white/10 rounded px-2 py-2 text-sm font-label-mono text-white outline-none focus:border-brand-cyan/50 transition-colors appearance-none cursor-pointer"
+              >
+                <option value="" className="bg-[#131313]">Year</option>
+                {Array.from({ length: 100 }, (_, i) => currentYear - i).map((y) => (
+                  <option key={y} value={y} className="bg-[#131313]">{y}</option>
+                ))}
+              </select>
+            </div>
+            {ageError && (
+              <p className="text-[10px] text-red-400 font-label-mono">{ageError}</p>
+            )}
+            {birthMonth !== "" && birthDay !== "" && birthYear !== "" && !ageError && (
+              <p className="text-[10px] text-green-400/70 font-label-mono">
+                {new Date(birthYear, birthMonth, birthDay).getFullYear() <= currentYear - 18
+                  ? "18+ — You can see and post mature content"
+                  : "Under 18 — NSFW content will be filtered for you"}
+              </p>
+            )}
           </div>
 
           {setupError && (

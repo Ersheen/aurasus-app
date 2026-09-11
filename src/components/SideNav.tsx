@@ -6,6 +6,7 @@ import { useComposer } from "./ComposerProvider";
 import { useProfile } from "./AuthProvider";
 import ProfileCard from "./ProfileCard";
 import toast from "react-hot-toast";
+import { updateNsfwPreferenceAction } from "@/src/app/actions";
 
 const NAV_ITEMS = [
   { href: "/feed", label: "Feed", icon: "rss_feed" },
@@ -71,6 +72,36 @@ export default function SideNav() {
           <div className="flex items-center gap-2 font-label-data text-label-data text-on-surface-variant">
             <span className="material-symbols-outlined text-[14px]">security</span> Status: Stealth
           </div>
+          {/* NSFW Toggle — only for 18+ users */}
+          {profile && !profile.isUnderAge && (
+            <div className="flex items-center justify-between mt-1">
+              <div className="flex items-center gap-2 font-label-data text-label-data text-on-surface-variant">
+                <span className="material-symbols-outlined text-[14px]">18_up_rating</span> NSFW Content
+              </div>
+              <button
+                onClick={async () => {
+                  const newValue = !profile.showNsfw;
+                  try {
+                    await updateNsfwPreferenceAction(newValue);
+                    // Force page reload to apply the new setting everywhere
+                    window.location.reload();
+                  } catch (e: any) {
+                    toast.error(e.message || "Failed to update preference");
+                  }
+                }}
+                className={`relative inline-flex h-5 w-9 cursor-pointer items-center rounded-full transition-colors ${
+                  profile.showNsfw ? "bg-error" : "bg-surface-container-highest"
+                }`}
+                title={profile.showNsfw ? "NSFW content is visible — click to hide" : "NSFW content is hidden — click to show"}
+              >
+                <span
+                  className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                    profile.showNsfw ? "translate-x-4" : "translate-x-0.5"
+                  }`}
+                />
+              </button>
+            </div>
+          )}
           {profile && isAnonymous && (
             <button onClick={async () => {
               try {

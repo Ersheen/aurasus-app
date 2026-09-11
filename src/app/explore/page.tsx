@@ -1,4 +1,5 @@
 import { createClient } from "@/src/lib/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { Story, AuraColor } from "@/src/components/StoryCard";
 import RealtimeFeed from "@/src/components/RealtimeFeed";
 import ComposerTrigger from "@/src/components/ComposerTrigger";
@@ -32,17 +33,45 @@ export default async function ExplorePage(props: { searchParams: Promise<{ genre
   } = await supabase.auth.getUser();
   const authorHash = user ? getAuthorHash(user.id) : null;
 
+  // Fetch viewer's age/NSFW preferences
+  let viewerIsUnderAge = false;
+  let viewerShowNsfw = true;
+  if (user) {
+    try {
+      const adminClient = createAdminClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.SUPABASE_SERVICE_ROLE_KEY!
+      );
+      const { data: viewerProfile } = await adminClient
+        .from("profiles")
+        .select("is_under_age, show_nsfw")
+        .eq("user_id", user.id)
+        .single();
+      viewerIsUnderAge = viewerProfile?.is_under_age ?? false;
+      viewerShowNsfw = viewerProfile?.show_nsfw ?? true;
+    } catch {
+      // Not logged in or no profile
+    }
+  }
+
   const { data: dbStories } = await supabase
     .from("stories")
     .select(`
       id, author_id, aura_color, type, content, duration, created_at, author_hash,
       author_avatar, author_aura_dominant,
-      is_sealed, reveal_threshold, signal_flare, is_admin_post, image_url,
+      is_sealed, reveal_threshold, signal_flare, is_admin_post, image_url, is_nsfw,
       reactions ( reaction_type, reactor_hash )
     `)
     .order("created_at", { ascending: false });
 
-  const stories: Story[] = (dbStories || [])
+  // Server-side NSFW filtering
+  const filteredDbStories = (dbStories || []).filter((row: any) => {
+    if (row.is_nsfw && viewerIsUnderAge) return false;
+    if (row.is_nsfw && !viewerShowNsfw && !viewerIsUnderAge) return false;
+    return true;
+  });
+
+  const stories: Story[] = filteredDbStories
     .map((row: any, i: number) => {
       const reactionCounts: Record<string, { count: number; userReacted: boolean }> = {};
       ["based", "emotional_damage", "vibes", "l", "w", "sus", "acknowledged"].forEach((type) => {
@@ -90,6 +119,9 @@ export default async function ExplorePage(props: { searchParams: Promise<{ genre
         isAdminPost: row.is_admin_post || false,
         imageUrl: row.image_url || null,
         comments: [],
+        isNsfw: row.is_nsfw || false,
+        viewerIsUnderAge,
+        viewerShowNsfw,
       };
     });
 
@@ -160,7 +192,7 @@ export default async function ExplorePage(props: { searchParams: Promise<{ genre
         </div>
 
         {/* Trending Feed */}
-        <RealtimeFeed key={currentGenre} initialStories={finalStories} currentSessionHash={authorHash} />
+        <RealtimeFeed key={currentGenre} initialStories={finalStories} currentSessionHash={authorHash} viewerIsUnderAge={viewerIsUnderAge} viewerShowNsfw={viewerShowNsfw} />
       </div>
     </div>
   );

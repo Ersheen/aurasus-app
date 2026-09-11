@@ -42,9 +42,11 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
 
   const authorHash = user ? getAuthorHash(user.id) : null;
 
-  // Fetch current user's profile to get their profile ID for follows check
+  // Fetch current user's profile to get their profile ID for follows check + NSFW prefs
   // Use admin client because user_id is REVOKE'd from anon/authenticated roles
   let currentUserProfile = null;
+  let viewerIsUnderAge = false;
+  let viewerShowNsfw = true;
   if (user) {
     try {
       const adminClient = createAdminClient(
@@ -53,10 +55,12 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
       );
       const { data: myProfile } = await adminClient
         .from("profiles")
-        .select("id")
+        .select("id, is_under_age, show_nsfw")
         .eq("user_id", user.id)
         .single();
       currentUserProfile = myProfile;
+      viewerIsUnderAge = myProfile?.is_under_age ?? false;
+      viewerShowNsfw = myProfile?.show_nsfw ?? true;
     } catch {
       // Profile may not exist yet
     }
@@ -92,6 +96,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
         signal_flare,
         is_admin_post,
         image_url,
+        is_nsfw,
         reactions (
           reaction_type,
           reactor_hash
@@ -115,7 +120,14 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
   // Format stories for StoryCard
   const ALL_REACTION_TYPES = ["based", "emotional_damage", "vibes", "l", "w", "sus", "acknowledged"];
 
-  const stories: Story[] = (dbStories || [])
+  // Server-side NSFW filtering
+  const filteredDbStories = (dbStories || []).filter((row: any) => {
+    if (row.is_nsfw && viewerIsUnderAge) return false;
+    if (row.is_nsfw && !viewerShowNsfw && !viewerIsUnderAge) return false;
+    return true;
+  });
+
+  const stories: Story[] = filteredDbStories
     .map((row: any, i: number) => {
       const reactionCounts: Record<string, { count: number; userReacted: boolean }> = {};
       ALL_REACTION_TYPES.forEach((type) => {
@@ -163,6 +175,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ codena
         isAdminPost: row.is_admin_post || false,
         imageUrl: row.image_url || null,
         comments: [],
+        isNsfw: row.is_nsfw || false,
+        viewerIsUnderAge,
+        viewerShowNsfw,
       };
     });
 

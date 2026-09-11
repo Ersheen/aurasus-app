@@ -62,6 +62,9 @@ export interface Story {
   isAdminPost?: boolean;
   imageUrl?: string | null;
   comments?: Comment[];
+  isNsfw?: boolean;
+  viewerIsUnderAge?: boolean;
+  viewerShowNsfw?: boolean;
 }
 
 export default function StoryCard({ story }: { story: Story }) {
@@ -80,6 +83,10 @@ export default function StoryCard({ story }: { story: Story }) {
   // Image popup modal state
   const [showImageModal, setShowImageModal] = useState(false);
   const [modalImageUrl, setModalImageUrl] = useState<string | null>(null);
+
+  // NSFW blur state
+  const shouldBlurNsfw = story.isNsfw && (story.viewerIsUnderAge || story.viewerShowNsfw === false);
+  const [nsfwRevealed, setNsfwRevealed] = useState(false);
 
   useEffect(() => {
     setReactionCount(story.reactions.reduce((acc, r) => acc + r.count, 0));
@@ -182,6 +189,9 @@ export default function StoryCard({ story }: { story: Story }) {
                   {story.isAdminPost && (
                     <span className="px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-gradient-to-r from-brand-cyan to-brand-purple text-[#131313] tracking-wider shrink-0">ADMIN</span>
                   )}
+                  {story.isNsfw && (
+                    <span className="px-2 py-0.5 rounded text-[10px] uppercase font-bold bg-error/20 text-error border border-error/30 tracking-wider shrink-0">18+</span>
+                  )}
                   {story.isMine && (
                     <span className="rounded bg-surface-container-highest px-1 py-0.5 text-[10px] uppercase text-on-surface-variant shrink-0">
                       (You)
@@ -224,6 +234,46 @@ export default function StoryCard({ story }: { story: Story }) {
               </div>
 
               {/* Content section */}
+              {shouldBlurNsfw && !nsfwRevealed ? (
+                /* NSFW Blurred Overlay */
+                <div className="mb-2 md:mb-md relative">
+                  <div className="blur-[8px] select-none pointer-events-none opacity-40">
+                    {story.type === "text" && story.content && (
+                      <p className="font-body-sm md:font-body-md text-on-surface whitespace-pre-wrap">
+                        {story.content}
+                      </p>
+                    )}
+                    {story.imageUrl && (
+                      <div className="mt-2 md:mt-4 rounded-lg overflow-hidden border border-brand-cyan/20 w-full h-[120px] bg-surface-container-highest" />
+                    )}
+                    {story.type === "audio" && (
+                      <div className="h-12 rounded bg-surface-container-highest" />
+                    )}
+                  </div>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface-container/80 backdrop-blur-sm rounded-lg border border-error/20">
+                    <span className="material-symbols-outlined text-error text-3xl">lock</span>
+                    <span className="font-label-mono text-label-mono uppercase text-error text-xs">
+                      NSFW Content
+                    </span>
+                    <span className="font-label-data text-label-data text-on-surface-variant text-[10px]">
+                      Age-restricted • 18+
+                    </span>
+                    {story.viewerIsUnderAge ? (
+                      <span className="font-label-data text-label-data text-on-surface-variant/50 text-[10px]">
+                        Blocked for your account
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => setNsfwRevealed(true)}
+                        className="mt-1 px-3 py-1 text-[10px] font-label-mono uppercase tracking-wider text-error border border-error/30 rounded hover:bg-error/10 transition-colors cursor-pointer"
+                      >
+                        Click to reveal
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <>
               {story.type === "text" && story.content && (
                 story.isSealed ? (
                   <SealedText
@@ -308,6 +358,8 @@ export default function StoryCard({ story }: { story: Story }) {
                     <span>{story.duration || (audioDuration > 0 ? formatPlaybackTime(audioDuration) : "")}</span>
                   </div>
                 </div>
+              )}
+              </>
               )}
 
               {/* Actions row: reactions on left, comments on right */}

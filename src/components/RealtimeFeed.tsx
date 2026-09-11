@@ -7,9 +7,13 @@ import { createClient } from "@/src/lib/supabase/client";
 export default function RealtimeFeed({
   initialStories,
   currentSessionHash,
+  viewerIsUnderAge = false,
+  viewerShowNsfw = true,
 }: {
   initialStories: Story[];
   currentSessionHash?: string | null;
+  viewerIsUnderAge?: boolean;
+  viewerShowNsfw?: boolean;
 }) {
   const [stories, setStories] = useState<Story[]>(initialStories);
   const supabase = createClient();
@@ -23,6 +27,10 @@ export default function RealtimeFeed({
         { event: "INSERT", schema: "public", table: "stories" },
         (payload) => {
           const newRow = payload.new;
+          
+          // Filter NSFW stories for underage users or those with NSFW off
+          if (newRow.is_nsfw && viewerIsUnderAge) return;
+          if (newRow.is_nsfw && !viewerShowNsfw && !viewerIsUnderAge) return;
           
           setStories((current) => {
             // Check if we already have this story (optimistic UI might have added it)
@@ -53,6 +61,9 @@ export default function RealtimeFeed({
               isAdminPost: newRow.is_admin_post || false,
               imageUrl: newRow.image_url || null,
               comments: [],
+              isNsfw: newRow.is_nsfw || false,
+              viewerIsUnderAge,
+              viewerShowNsfw,
             };
             return [newStory, ...current];
           });
