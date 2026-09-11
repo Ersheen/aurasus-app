@@ -32,49 +32,52 @@ export async function fetchProfileAction(userId: string) {
   try {
     const admin = getAdminClient();
 
+    // Try with all columns first
     const { data, error } = await admin
       .from("profiles")
       .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, google_email, is_under_age, show_nsfw")
       .eq("user_id", userId)
       .single();
 
-    if (error || !data) {
-      // If google_email column doesn't exist (42703), retry without it
-      if (error?.code === "42703" || error?.code === "PGRST204" || error?.message?.includes("google_email")) {
-        const { data: data2, error: error2 } = await admin
-          .from("profiles")
-          .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum, is_under_age, show_nsfw")
-          .eq("user_id", userId)
-          .single();
-        if (error2 || !data2) return null;
-        return {
-          id: data2.id,
-          codename: data2.codename,
-          avatarUrl: data2.avatar_url,
-          bio: data2.bio,
-          auraDominant: data2.aura_dominant,
-          auraSpectrum: data2.aura_spectrum || {},
-          userId,
-          googleEmail: null,
-          isUnderAge: data2.is_under_age ?? false,
-          showNsfw: data2.show_nsfw ?? true,
-        };
-      }
-      return null;
+    if (!error && data) {
+      return {
+        id: data.id,
+        codename: data.codename,
+        avatarUrl: data.avatar_url,
+        bio: data.bio,
+        auraDominant: data.aura_dominant,
+        auraSpectrum: data.aura_spectrum || {},
+        userId,
+        googleEmail: data.google_email || null,
+        isUnderAge: data.is_under_age ?? false,
+        showNsfw: data.show_nsfw ?? true,
+      };
     }
 
-    return {
-      id: data.id,
-      codename: data.codename,
-      avatarUrl: data.avatar_url,
-      bio: data.bio,
-      auraDominant: data.aura_dominant,
-      auraSpectrum: data.aura_spectrum || {},
-      userId,
-      googleEmail: data.google_email || null,
-      isUnderAge: data.is_under_age ?? false,
-      showNsfw: data.show_nsfw ?? true,
-    };
+    // If any column is missing (42703 = undefined_column, PGRST204 = schema mismatch),
+    // fall back to core columns only
+    if (error?.code === "42703" || error?.code === "PGRST204") {
+      const { data: data2, error: error2 } = await admin
+        .from("profiles")
+        .select("id, codename, avatar_url, bio, aura_dominant, aura_spectrum")
+        .eq("user_id", userId)
+        .single();
+      if (error2 || !data2) return null;
+      return {
+        id: data2.id,
+        codename: data2.codename,
+        avatarUrl: data2.avatar_url,
+        bio: data2.bio,
+        auraDominant: data2.aura_dominant,
+        auraSpectrum: data2.aura_spectrum || {},
+        userId,
+        googleEmail: null,
+        isUnderAge: false,
+        showNsfw: true,
+      };
+    }
+
+    return null;
   } catch (err) {
     console.error("fetchProfileAction failed:", err);
     return null;
