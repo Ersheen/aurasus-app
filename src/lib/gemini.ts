@@ -115,11 +115,13 @@ function detectNSFWWithRules(text: string): number {
   }
   
   if (score > 0) {
-    if (lowerText.includes('hot ', 'hot\n', 'hot\t') && 
+    // Reduce score for common non-NSFW uses
+    if ((lowerText.includes('hot ') || lowerText.includes('hot\n') || lowerText.includes('hot\t')) && 
         !(lowerText.includes('hot sex') || lowerText.includes('hot porn'))) {
       score *= 0.3;
     }
     
+    // Enhance score for explicit phrases
     const explicitPhrases = [
       'sex with', 'sexual act', 'nude photo', 'naked body',
       'private parts exposed', 'explicit content'
