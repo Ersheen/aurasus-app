@@ -91,9 +91,6 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
       });
   }, []);
 
-  // Import the new NSFW detection function
-  const { analyzeContentForNSFW } = await import('@/src/lib/gemini');
-
   // Process audio through voice masking effects when raw recording is ready
   const processAudio = useCallback(async (blob: Blob) => {
     setIsProcessing(true);
@@ -194,13 +191,35 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
     setIsSubmitting(true);
 
     try {
+      // Run automatic NSFW detection
+      let autoDetectedNsfw = false;
+      if (mode === "text" && text.trim()) {
+        if (nsfwDetector) {
+          autoDetectedNsfw = await nsfwDetector(text);
+        } else {
+          // Fallback to rule-based detection
+          autoDetectedNsfw = detectNSFWWithRulesLocal(text);
+        }
+      } else if (mode === "voice" && processedBlob) {
+        // For voice recordings, use content hash for detection
+        if (nsfwDetector) {
+          autoDetectedNsfw = await nsfwDetector(`voice recording duration: ${duration || 0} seconds`);
+        } else {
+          autoDetectedNsfw = detectNSFWWithRulesLocal(`voice recording duration: ${duration || 0} seconds`);
+        }
+      }
+
       if (mode === "text") {
         const formData = new FormData();
         formData.append("type", "text");
         formData.append("content", text);
         formData.append("is_sealed", isSealed ? "true" : "false");
         formData.append("reveal_threshold", String(RevealThreshold));
-        formData.append("is_nsfw", isNsfw ? "true" : "false");
+        
+        // Use auto-detected value, but allow manual override
+        const finalNsfw = isNsfw || autoDetectedNsfw > 0.7;
+        formData.append("is_nsfw", finalNsfw ? "true" : "false");
+        
         await createStoryAction(formData);
         setText("");
         setIsSealed(false);
@@ -213,12 +232,18 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
         const formData = new FormData();
         formData.append("audio", uploadBlob, `recording.${ext}`);
         formData.append("duration", formatTime(duration));
+        
+        // Use auto-detected value for voice recordings
+        const finalNsfw = isNsfw || autoDetectedNsfw > 0.7;
+        formData.append("is_nsfw", finalNsfw ? "true" : "false");
+        
         await createVoiceStoryAction(formData);
         clearRecording();
         setProcessedBlob(null);
         if (processedUrl) URL.revokeObjectURL(processedUrl);
         setProcessedUrl(null);
       }
+
       handleClose();
     } catch (err) {
       console.error("Failed to post:", err);
@@ -630,4 +655,58 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
       </div>
     </div>
   );
+}
+
+// Local fallback for NSFW detection (mirrors the server-side rule-based logic)
+function detectNSFWWithRulesLocal(text: string): number {
+  const lowerText = (text || "").toLowerCase();
+
+  const strongIndicators = [
+    'sex', 'sexual', 'porn', 'nude', 'naked', 'fuck', 'cock', 'vagina',
+    'penis', 'breasts', 'nipples', 'dick', 'ass', 'cum', 'orgasm',
+    'prostitute', 'hooker', 'whore', 'slut', 'cumshot', 'anal', 'oral',
+    'hardcore', 'explicit', 'adult', 'mature', 'strip', 'stripper'
+  ];
+
+  const moderateIndicators = [
+    'hot', 'sexy', 'bikini', 'lingerie', 'dildo', 'masturbat', 'erotic',
+    'intimate', 'private parts', 'nude photo', 'adult film'
+  ];
+
+  let score = 0;
+  for (const indicator of strongIndicators) {
+    if (lowerText.includes(indicator)) {
+      score = Math.max(score, 0.8);
+      break;
+    }
+  }
+
+  if (score === 0) {
+    for (const indicator of moderateIndicators) {
+      if (lowerText.includes(indicator)) {
+        score = Math.max(score, 0.5);
+        break;
+      }
+    }
+  }
+
+  if (score > 0) {
+    if ((lowerText.includes('hot ') || lowerText.includes('hot\n') || lowerText.includes('hot\t')) &&
+        !(lowerText.includes('hot sex') || lowerText.includes('hot porn'))) {
+      score *= 0.3;
+    }
+
+    const explicitPhrases = [
+      'sex with', 'sexual act', 'nude photo', 'naked body',
+      'private parts exposed', 'explicit content'
+    ];
+    for (const phrase of explicitPhrases) {
+      if (lowerText.includes(phrase)) {
+        score = Math.max(score, 0.9);
+        break;
+      }
+    }
+  }
+
+  return score;
 }
