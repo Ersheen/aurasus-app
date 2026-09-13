@@ -75,6 +75,25 @@ export default function StoryComposer({ isOpen, onClose }: StoryComposerProps) {
     error: voiceError,
   } = voice;
 
+  // Import the new NSFW detection function
+  const [nsfwDetector, setNsfwDetector] = useState<((text: string) => Promise<number>) | null>(null);
+
+  useEffect(() => {
+    // Import the NSFW detection function dynamically
+    import('@/src/lib/gemini')
+      .then(module => {
+        if (module.analyzeContentForNSFW) {
+          setNsfwDetector(() => module.analyzeContentForNSFW);
+        }
+      })
+      .catch(err => {
+        console.error('Failed to load NSFW detection module:', err);
+      });
+  }, []);
+
+  // Import the new NSFW detection function
+  const { analyzeContentForNSFW } = await import('@/src/lib/gemini');
+
   // Process audio through voice masking effects when raw recording is ready
   const processAudio = useCallback(async (blob: Blob) => {
     setIsProcessing(true);

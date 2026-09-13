@@ -6,7 +6,11 @@
     "dev": "cross-env NODE_OPTIONS=\"--dns-result-order=ipv4first\" next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:all": "vitest run && playwright test"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
